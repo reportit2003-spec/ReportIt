@@ -45,11 +45,12 @@ fun AuthScreen(
         }
     }
 
+    // FIX: Remove verticalScroll from here. The outer Column must NOT scroll —
+    // that's what was preventing weight(1f) from working on the Surface below.
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Background)
-            .verticalScroll(rememberScrollState())
     ) {
         // ── Hero section ──────────────────────────────────────────────────────
         Box(
@@ -111,16 +112,25 @@ fun AuthScreen(
         }
 
         // ── Form card ─────────────────────────────────────────────────────────
+        // FIX 1: weight(1f) makes the Surface fill ALL remaining screen space
+        //        below the hero — so the white card always reaches the bottom.
+        // FIX 2: defaultMinSize removed (weight(1f) handles sizing now).
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = 520.dp),
+                .weight(1f),              // ← KEY CHANGE: fills remaining height
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
             color = Surface,
             tonalElevation = 0.dp
         ) {
+            // FIX 3: verticalScroll moved HERE, inside the Surface's Column.
+            //        This lets the form scroll independently when content is tall
+            //        (e.g. on small screens or when keyboard is open),
+            //        while the Surface itself still fills the full screen.
             Column(
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 28.dp),
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())  // ← moved from outer Column
+                    .padding(horizontal = 24.dp, vertical = 28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 // Pill handle

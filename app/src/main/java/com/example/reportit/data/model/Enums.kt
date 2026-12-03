@@ -10,7 +10,10 @@ enum class ComplaintStatus(val displayName: String) {
 
     companion object {
         fun fromString(value: String): ComplaintStatus =
-            entries.firstOrNull { it.name == value } ?: PENDING
+            entries.firstOrNull {
+                it.name.equals(value, ignoreCase = true) ||
+                it.displayName.equals(value, ignoreCase = true)
+            } ?: PENDING
     }
 }
 
@@ -24,6 +27,9 @@ enum class ComplaintCategory(val displayName: String) {
 
     companion object {
         fun fromString(value: String): ComplaintCategory =
-            entries.firstOrNull { it.name == value } ?: OTHER
+            entries.firstOrNull {
+                it.name.equals(value, ignoreCase = true) ||
+                it.displayName.equals(value, ignoreCase = true)
+            } ?: OTHER
     }
 }

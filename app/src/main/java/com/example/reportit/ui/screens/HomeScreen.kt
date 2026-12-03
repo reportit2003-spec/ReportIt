@@ -537,36 +537,50 @@ private fun AttachmentPill(
     }
 }
 
-// ── Previews ──────────────────────────────────────────────────────────────────
+// ── Preview data (only used by @Preview functions) ────────────────────────────
+// These values are compile-time constants; they have zero effect at runtime.
 
 private val previewComplaints = listOf(
     Complaint(
-        id = "1", user_id = "u1",
+        id = "p1", user_id = "u1",
         title = "Broken water pipe near Block A",
-        description = "The main water pipe burst near Block A entrance, flooding the walkway.",
+        description = "The main water pipe burst near Block A entrance, flooding the walkway and making it impassable.",
         category = "INFRASTRUCTURE", status = "PENDING",
         created_at = "2025-01-15T10:30:00.000Z"
     ),
     Complaint(
-        id = "2", user_id = "u1",
-        title = "Hostel room not cleaned",
-        description = "Cleaning staff has skipped my room for over a week.",
+        id = "p2", user_id = "u1",
+        title = "Hostel room not cleaned for over a week",
+        description = "Cleaning staff has completely skipped my room. Bins are overflowing.",
         category = "CLEANLINESS", status = "IN_PROGRESS",
         created_at = "2025-01-12T08:00:00.000Z"
     ),
     Complaint(
-        id = "3", user_id = "u1",
+        id = "p3", user_id = "u1",
         title = "Broken light in parking lot",
-        description = "Street lamp next to Bay 12 has been out for several days.",
+        description = "Street lamp next to Bay 12 has been out for several days creating a safety hazard at night.",
         category = "SECURITY", status = "RESOLVED",
         created_at = "2025-01-05T15:00:00.000Z",
         image_url = "https://example.com/img.jpg"
     )
 )
 
+// ── Screen-level previews ─────────────────────────────────────────────────────
+
+@Preview(showBackground = true, name = "Home – Empty State", showSystemUi = true)
+@Composable
+private fun HomeScreenEmptyPreview() {
+    // ViewModel starts with an empty list + isLoading=false → shows empty state
+    ReportItTheme {
+        HomeScreen(onNavigateToSubmit = {}, onNavigateToSettings = {})
+    }
+}
+
+// ── ComplaintCard previews ────────────────────────────────────────────────────
+
 @Preview(showBackground = true, name = "Complaint Card – Pending")
 @Composable
-fun ComplaintCardPreview() {
+private fun ComplaintCardPendingPreview() {
     ReportItTheme {
         Surface(color = Background, modifier = Modifier.padding(16.dp)) {
             ComplaintCard(complaint = previewComplaints[0], onClick = {})
@@ -574,12 +588,58 @@ fun ComplaintCardPreview() {
     }
 }
 
-@Preview(showBackground = true, name = "Complaint Card – Resolved with attachment")
+@Preview(showBackground = true, name = "Complaint Card – In Progress")
 @Composable
-fun ComplaintCardResolvedPreview() {
+private fun ComplaintCardInProgressPreview() {
+    ReportItTheme {
+        Surface(color = Background, modifier = Modifier.padding(16.dp)) {
+            ComplaintCard(complaint = previewComplaints[1], onClick = {})
+        }
+    }
+}
+
+@Preview(showBackground = true, name = "Complaint Card – Resolved + Photo")
+@Composable
+private fun ComplaintCardResolvedPreview() {
     ReportItTheme {
         Surface(color = Background, modifier = Modifier.padding(16.dp)) {
             ComplaintCard(complaint = previewComplaints[2], onClick = {})
+        }
+    }
+}
+
+// ── StatFilterCard previews ───────────────────────────────────────────────────
+
+@Preview(showBackground = true, name = "Stat Filter Card – Selected")
+@Composable
+private fun StatFilterCardSelectedPreview() {
+    ReportItTheme {
+        Surface(color = Background, modifier = Modifier.padding(16.dp)) {
+            StatFilterCard(
+                count = 5,
+                label = "Pending",
+                icon = Icons.Default.Schedule,
+                color = StatusPending,
+                isSelected = true,
+                onClick = {}
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, name = "Stat Filter Card – Unselected")
+@Composable
+private fun StatFilterCardUnselectedPreview() {
+    ReportItTheme {
+        Surface(color = Background, modifier = Modifier.padding(16.dp)) {
+            StatFilterCard(
+                count = 12,
+                label = "All",
+                icon = Icons.Default.GridView,
+                color = Primary,
+                isSelected = false,
+                onClick = {}
+            )
         }
     }
 }

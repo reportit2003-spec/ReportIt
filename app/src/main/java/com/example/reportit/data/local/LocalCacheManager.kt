@@ -13,48 +13,50 @@ object LocalCacheManager {
     private const val KEY_DRAFT = "draft_complaint"
     private const val KEY_RECENT_COMPLAINTS = "recent_complaints"
 
-    private lateinit var prefs: SharedPreferences
+    private var prefs: SharedPreferences? = null
     private val json = Json { ignoreUnknownKeys = true }
 
     fun init(context: Context) {
-        prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (prefs == null) {
+            prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        }
     }
 
     fun saveDraft(draft: DraftComplaint) {
-        prefs.edit().putString(KEY_DRAFT, json.encodeToString(draft)).apply()
+        prefs?.edit()?.putString(KEY_DRAFT, json.encodeToString(draft))?.apply()
     }
 
     fun getDraft(): DraftComplaint? {
-        val draftJson = prefs.getString(KEY_DRAFT, null) ?: return null
+        val draftJson = prefs?.getString(KEY_DRAFT, null) ?: return null
         return try {
             json.decodeFromString<DraftComplaint>(draftJson)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             null
         }
     }
 
     fun clearDraft() {
-        prefs.edit().remove(KEY_DRAFT).apply()
+        prefs?.edit()?.remove(KEY_DRAFT)?.apply()
     }
 
     fun cacheComplaints(complaints: List<Complaint>) {
         try {
             val jsonStr = json.encodeToString(complaints)
-            prefs.edit().putString(KEY_RECENT_COMPLAINTS, jsonStr).apply()
-        } catch (e: Exception) {
+            prefs?.edit()?.putString(KEY_RECENT_COMPLAINTS, jsonStr)?.apply()
+        } catch (_: Exception) {
         }
     }
 
     fun getCachedComplaints(): List<Complaint> {
-        val jsonStr = prefs.getString(KEY_RECENT_COMPLAINTS, null) ?: return emptyList()
+        val jsonStr = prefs?.getString(KEY_RECENT_COMPLAINTS, null) ?: return emptyList()
         return try {
             json.decodeFromString<List<Complaint>>(jsonStr)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             emptyList()
         }
     }
 
     fun clearAllCache() {
-        prefs.edit().clear().apply()
+        prefs?.edit()?.clear()?.apply()
     }
 }
