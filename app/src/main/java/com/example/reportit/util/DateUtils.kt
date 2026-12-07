@@ -7,39 +7,34 @@ import java.util.TimeZone
 
 object DateUtils {
 
-    private val isoFormats = listOf(
-        "yyyy-MM-dd'T'HH:mm:ss.SSSSSSXXX",
-        "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
-        "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
-        "yyyy-MM-dd'T'HH:mm:ssXXX",
-        "yyyy-MM-dd'T'HH:mm:ss'Z'",
-        "yyyy-MM-dd HH:mm:ss",
-    )
-
+    private const val ISO_FORMAT = "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"
     private const val DISPLAY_FORMAT = "dd MMM yyyy, hh:mm a"
 
     fun parseIsoDate(isoString: String?): Date? {
         if (isoString.isNullOrEmpty()) return null
-        for (format in isoFormats) {
+        return try {
+            val sdf = SimpleDateFormat(ISO_FORMAT, Locale.getDefault())
+            sdf.timeZone = TimeZone.getTimeZone("UTC")
+            sdf.parse(isoString)
+        } catch (e: Exception) {
             try {
-                val sdf = SimpleDateFormat(format, Locale.getDefault())
+                val sdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.getDefault())
                 sdf.timeZone = TimeZone.getTimeZone("UTC")
-                val parsed = sdf.parse(isoString)
-                if (parsed != null) return parsed
-            } catch (_: Exception) {
+                sdf.parse(isoString)
+            } catch (e2: Exception) {
+                null
             }
         }
-        return null
     }
 
     fun formatDate(isoString: String?): String {
-        val date = parseIsoDate(isoString) ?: return isoString ?: ""
+        val date = parseIsoDate(isoString) ?: return ""
         val sdf = SimpleDateFormat(DISPLAY_FORMAT, Locale.getDefault())
         return sdf.format(date)
     }
 
     fun getCurrentIsoDate(): String {
-        val sdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.getDefault())
+        val sdf = SimpleDateFormat(ISO_FORMAT, Locale.getDefault())
         sdf.timeZone = TimeZone.getTimeZone("UTC")
         return sdf.format(Date())
     }

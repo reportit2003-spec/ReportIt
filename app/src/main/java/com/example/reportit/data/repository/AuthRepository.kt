@@ -11,13 +11,13 @@ class AuthRepository {
     private val auth = SupabaseClientProvider.auth
 
     val currentUserId: String?
-        get() = runCatching { auth.currentUserOrNull()?.id }.getOrNull()
+        get() = auth.currentUserOrNull()?.id
 
     val currentUserEmail: String?
-        get() = runCatching { auth.currentUserOrNull()?.email }.getOrNull()
+        get() = auth.currentUserOrNull()?.email
 
     val isUserLoggedIn: Boolean
-        get() = runCatching { auth.currentUserOrNull() != null }.getOrDefault(false)
+        get() = auth.currentUserOrNull() != null
 
     val authStateFlow: Flow<AuthState>
         get() = auth.sessionStatus.map { status ->
