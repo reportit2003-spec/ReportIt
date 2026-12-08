@@ -3,7 +3,9 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     id("org.jetbrains.kotlin.plugin.serialization") version "2.0.21"
+    id("com.google.devtools.ksp") version "2.0.21-1.0.28"   
 }
+
 android {
     namespace = "com.example.reportit"
     compileSdk = 36
@@ -62,14 +64,14 @@ dependencies {
     // Navigation
     implementation("androidx.navigation:navigation-compose:2.7.6")
 
-    // Supabase BOM (manages all supabase module versions)
+    // Supabase BOM
     implementation(platform("io.github.jan-tennert.supabase:bom:3.1.1"))
     implementation("io.github.jan-tennert.supabase:postgrest-kt")
     implementation("io.github.jan-tennert.supabase:auth-kt")
     implementation("io.github.jan-tennert.supabase:storage-kt")
     implementation("io.github.jan-tennert.supabase:realtime-kt")
 
-    // Ktor 3 (required by Supabase SDK 3.x) - OkHttp engine for WebSocket support
+    // Ktor 3 (required by Supabase SDK 3.x)
     implementation("io.ktor:ktor-client-okhttp:3.1.1")
     implementation("io.ktor:ktor-client-core:3.1.1")
     implementation("io.ktor:ktor-client-content-negotiation:3.1.1")
@@ -88,7 +90,7 @@ dependencies {
     // Location
     implementation("com.google.android.gms:play-services-location:21.0.1")
 
-    // Coil (Image Loading)
+    // Coil
     implementation("io.coil-kt:coil-compose:2.5.0")
 
     // DataStore
@@ -100,6 +102,12 @@ dependencies {
     // Accompanist Permissions
     implementation("com.google.accompanist:accompanist-permissions:0.32.0")
 
+    // ─── Room ──────────────────────────────────────────────────────────────────
+    val roomVersion = "2.6.1"
+    implementation("androidx.room:room-runtime:$roomVersion")
+    implementation("androidx.room:room-ktx:$roomVersion")
+    ksp("androidx.room:room-compiler:$roomVersion")
+
     // Testing
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
@@ -107,5 +115,5 @@ dependencies {
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.tooling)
-    debugImplementation(libs.androidx.compose.ui.test.manifest)     
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
