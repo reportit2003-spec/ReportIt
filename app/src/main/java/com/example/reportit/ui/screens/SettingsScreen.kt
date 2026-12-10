@@ -226,9 +226,8 @@ fun SettingsScreen(
                 Button(
                     onClick = {
                         showClearCacheDialog = false
-                        LocalCacheManager.clearAllCache()
-                        // FIX: show Snackbar via SnackbarHostState — no more raw Snackbar composable
                         scope.launch {
+                            LocalCacheManager.clearAllCache()   // suspend call — must be inside coroutine
                             snackbarHostState.showSnackbar(
                                 message = "Cache cleared successfully",
                                 duration = SnackbarDuration.Short

@@ -136,7 +136,7 @@ fun SubmitComplaintScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        viewModel.deleteComplaint()
+                        viewModel.deleteComplaint(context)
                         viewModel.hideDeleteConfirm()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = ErrorRed)
@@ -169,18 +169,40 @@ fun SubmitComplaintScreen(
         ) {
 
             errorMessage?.let { error ->
-                Card(
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = ErrorRed.copy(alpha = 0.1f)
-                    )
+                    shape = RoundedCornerShape(12.dp),
+                    color = ErrorRed.copy(alpha = 0.08f)
                 ) {
-                    Text(
-                        text = error,
-                        modifier = Modifier.padding(16.dp),
-                        color = ErrorRed,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.WifiOff,
+                            contentDescription = null,
+                            tint = ErrorRed,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = error,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ErrorRed
+                        )
+                        IconButton(
+                            onClick = { viewModel.clearError() },
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Dismiss",
+                                tint = ErrorRed,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
             }

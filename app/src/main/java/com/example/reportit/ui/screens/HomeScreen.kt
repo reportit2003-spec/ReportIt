@@ -43,6 +43,7 @@ fun HomeScreen(
     val isLoading by complaintViewModel.isLoading.collectAsState()
     val selectedFilter by complaintViewModel.selectedStatusFilter.collectAsState()
     val errorMessage by complaintViewModel.errorMessage.collectAsState()
+    val isOffline by complaintViewModel.isOffline.collectAsState()
 
     val filteredComplaints = remember(complaints, selectedFilter) {
         if (selectedFilter == null) complaints
@@ -88,26 +89,61 @@ fun HomeScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            // ── Error banner ─────────────────────────────────────────────────
+            // ── Offline info banner (shown when cached data is stale) ─────────
+            if (isOffline && errorMessage == null) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    color = StatusPending.copy(alpha = 0.12f)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.WifiOff,
+                            contentDescription = null,
+                            tint = StatusPending,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "You're offline — showing cached complaints",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = StatusPending
+                        )
+                    }
+                }
+            }
+
+            // ── Error banner (only for failures when there's nothing to show) ─
             errorMessage?.let { error ->
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    shape = RoundedCornerShape(12.dp),
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    shape = RoundedCornerShape(10.dp),
                     color = ErrorRed.copy(alpha = 0.08f)
                 ) {
                     Row(
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Icon(
+                            imageVector = Icons.Default.WifiOff,
+                            contentDescription = null,
+                            tint = ErrorRed,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = error,
                             modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.bodySmall,
                             color = ErrorRed
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
                         TextButton(
                             onClick = { complaintViewModel.clearError() },
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)

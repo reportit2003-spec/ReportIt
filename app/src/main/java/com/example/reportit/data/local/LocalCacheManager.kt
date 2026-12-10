@@ -1,60 +1,68 @@
 package com.example.reportit.data.local
 
 import android.content.Context
-import android.content.SharedPreferences
+import com.example.reportit.data.local.db.AppDatabase
+import com.example.reportit.data.local.db.DatabaseProvider
+import com.example.reportit.data.local.db.entity.ComplaintEntity
+import com.example.reportit.data.local.db.entity.DraftComplaintEntity
 import com.example.reportit.data.model.Complaint
 import com.example.reportit.data.model.DraftComplaint
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 object LocalCacheManager {
 
-    private const val PREFS_NAME = "reportit_cache"
-    private const val KEY_DRAFT = "draft_complaint"
-    private const val KEY_RECENT_COMPLAINTS = "recent_complaints"
+    private lateinit var db: AppDatabase
 
-    private lateinit var prefs: SharedPreferences
-    private val json = Json { ignoreUnknownKeys = true }
-
+    /** Called once from ReportItApplication.onCreate() — no other changes needed there. */
     fun init(context: Context) {
-        prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        db = DatabaseProvider.getDatabase(context)
     }
 
-    fun saveDraft(draft: DraftComplaint) {
-        prefs.edit().putString(KEY_DRAFT, json.encodeToString(draft)).apply()
+    // ─── Draft complaint ───────────────────────────────────────────────────────
+
+    /** Persists the in-progress draft so it survives process death. */
+    suspend fun saveDraft(draft: DraftComplaint) {
+        db.draftComplaintDao().saveDraft(DraftComplaintEntity.fromDomain(draft))
     }
 
-    fun getDraft(): DraftComplaint? {
-        val draftJson = prefs.getString(KEY_DRAFT, null) ?: return null
-        return try {
-            json.decodeFromString<DraftComplaint>(draftJson)
-        } catch (e: Exception) {
-            null
-        }
+    /** Returns the saved draft, or null if the user has never started one. */
+    suspend fun getDraft(): DraftComplaint? =
+        db.draftComplaintDao().getDraft()?.toDomain()
+
+    /** Called after a draft is successfully submitted to clean up the row. */
+    suspend fun clearDraft() {
+        db.draftComplaintDao().clearDraft()
     }
 
-    fun clearDraft() {
-        prefs.edit().remove(KEY_DRAFT).apply()
+    // ─── Cached complaints (offline read) ─────────────────────────────────────
+
+    /**
+     * Replaces every cached complaint for [userId] with the freshly fetched list.
+     * Using a transaction so the UI never briefly shows an empty list mid-swap.
+     */
+    suspend fun cacheComplaints(userId: String, complaints: List<Complaint>) {
+        val entities = complaints.map { ComplaintEntity.fromDomain(it) }
+        db.complaintDao().replaceAll(userId, entities)
     }
 
-    fun cacheComplaints(complaints: List<Complaint>) {
-        try {
-            val jsonStr = json.encodeToString(complaints)
-            prefs.edit().putString(KEY_RECENT_COMPLAINTS, jsonStr).apply()
-        } catch (e: Exception) {
-        }
-    }
+    /** One-shot read used as an error fallback when the network request fails. */
+    suspend fun getCachedComplaints(userId: String): List<Complaint> =
+        db.complaintDao().getComplaints(userId).map { it.toDomain() }
 
-    fun getCachedComplaints(): List<Complaint> {
-        val jsonStr = prefs.getString(KEY_RECENT_COMPLAINTS, null) ?: return emptyList()
-        return try {
-            json.decodeFromString<List<Complaint>>(jsonStr)
-        } catch (e: Exception) {
-            emptyList()
-        }
-    }
+    /**
+     * Returns a [Flow] that emits a new list every time Room's table changes.
+     * Collect this in the ViewModel to get instant offline data on first launch
+     * and automatic UI updates whenever the cache is refreshed from the network.
+     */
+    fun observeCachedComplaints(userId: String): Flow<List<Complaint>> =
+        db.complaintDao().observeComplaints(userId).map { list -> list.map { it.toDomain() } }
 
-    fun clearAllCache() {
-        prefs.edit().clear().apply()
+    // ─── Housekeeping ──────────────────────────────────────────────────────────
+
+    /** Wipes all local data — call on sign-out so the next user starts clean. */
+    suspend fun clearAllCache() {
+        db.complaintDao().clearAll()
+        db.draftComplaintDao().clearDraft()
     }
 }
