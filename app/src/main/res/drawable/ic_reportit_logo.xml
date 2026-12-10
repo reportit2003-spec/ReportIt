@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Background Circle -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,54m-48,0a48,48 0,1 1,96 0a48,48 0,1 1,-96 0"/>
+
+    <!-- Document/Report Icon -->
+    <path
+        android:fillColor="#1976D2"
+        android:pathData="M38,28L70,28L70,80L38,80Z"
+        android:strokeWidth="2"
+        android:strokeColor="#1565C0"/>
+
+    <!-- Document fold corner -->
+    <path
+        android:fillColor="#BBDEFB"
+        android:pathData="M62,28L70,36L62,36Z"/>
+
+    <!-- Checkmark/Flag line 1 -->
+    <path
+        android:fillColor="#4CAF50"
+        android:strokeWidth="3"
+        android:strokeColor="#4CAF50"
+        android:strokeLineCap="round"
+        android:pathData="M44,48L50,56L64,40"/>
+
+    <!-- Horizontal lines representing text/content -->
+    <path
+        android:fillColor="#90CAF9"
+        android:pathData="M44,64L64,64L64,67L44,67Z"/>
+    <path
+        android:fillColor="#90CAF9"
+        android:pathData="M44,70L58,70L58,73L44,73Z"/>
+
+</vector>
