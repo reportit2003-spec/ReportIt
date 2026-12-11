@@ -12,9 +12,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.reportit.ui.theme.Accent
-import com.example.reportit.ui.theme.DividerColor
-import com.example.reportit.ui.theme.Primary
-import com.example.reportit.ui.theme.TextSecondary
 
 @Composable
 fun ReportItButton(
@@ -74,11 +71,15 @@ fun ReportItOutlinedButton(
         shape = RoundedCornerShape(14.dp),
         enabled = enabled,
         colors = ButtonDefaults.outlinedButtonColors(
-            contentColor = Primary
+            contentColor = MaterialTheme.colorScheme.primary
         ),
-        border = BorderStroke(1.5.dp, DividerColor)
+        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline)
     ) {
-        Text(text = text, style = MaterialTheme.typography.labelLarge, color = TextSecondary)
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -110,11 +111,11 @@ fun ReportItTextField(
         keyboardOptions = keyboardOptions,
         visualTransformation = visualTransformation,
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Primary,
-            unfocusedBorderColor = DividerColor,
-            focusedLabelColor = Primary,
-            unfocusedLabelColor = TextSecondary,
-            cursorColor = Primary
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+            focusedLabelColor = MaterialTheme.colorScheme.primary,
+            unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            cursorColor = MaterialTheme.colorScheme.primary
         )
     )
 }
@@ -138,10 +139,10 @@ fun ReportItTopAppBar(
         navigationIcon = navigationIcon ?: {},
         actions = actions ?: {},
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = Primary,
-            titleContentColor = Color.White,
-            navigationIconContentColor = Color.White,
-            actionIconContentColor = Color.White.copy(alpha = 0.85f)
+            containerColor = MaterialTheme.colorScheme.primary,
+            titleContentColor = MaterialTheme.colorScheme.onPrimary,
+            navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
+            actionIconContentColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
         )
     )
 }

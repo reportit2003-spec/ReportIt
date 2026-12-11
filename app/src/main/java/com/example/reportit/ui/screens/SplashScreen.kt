@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -16,27 +17,30 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.reportit.data.repository.AuthRepository
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.reportit.ui.theme.*
+import com.example.reportit.ui.viewmodel.AuthViewModel
 import kotlinx.coroutines.delay
 
 @Composable
 fun SplashScreen(
     onNavigateToAuth: () -> Unit,
-    onNavigateToHome: () -> Unit
+    onNavigateToHome: () -> Unit,
+    authViewModel: AuthViewModel = viewModel()
 ) {
     var showContent by remember { mutableStateOf(false) }
+    val uiState by authViewModel.uiState.collectAsState()
 
     LaunchedEffect(Unit) {
         delay(300)
         showContent = true
+    }
 
-        delay(1500)
-
-        if (AuthRepository().isUserLoggedIn) {
-            onNavigateToHome()
-        } else {
-            onNavigateToAuth()
+    LaunchedEffect(uiState) {
+        when (uiState) {
+            is AuthViewModel.AuthUiState.Authenticated -> onNavigateToHome()
+            is AuthViewModel.AuthUiState.NotAuthenticated -> onNavigateToAuth()
+            else -> Unit // still Loading — keep waiting
         }
     }
 

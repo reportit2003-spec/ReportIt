@@ -22,6 +22,9 @@ class ComplaintViewModel : ViewModel() {
 
     private val complaintRepository = ComplaintRepository()
     private val authRepository = AuthRepository()
+    private val networkMonitor = com.example.reportit.util.NetworkMonitor(
+        com.example.reportit.ReportItApplication.appContext
+    )
 
     private val _complaints = MutableStateFlow<List<Complaint>>(emptyList())
     val complaints: StateFlow<List<Complaint>> = _complaints.asStateFlow()
@@ -45,8 +48,12 @@ class ComplaintViewModel : ViewModel() {
     private val _isOffline = MutableStateFlow(false)
     val isOffline: StateFlow<Boolean> = _isOffline.asStateFlow()
 
+    private var wasOffline = false
+    private var hasStartedObserving = false
+
     init {
         loadComplaints()
+        observeConnectivity()
     }
 
     fun loadComplaints() {
@@ -63,13 +70,11 @@ class ComplaintViewModel : ViewModel() {
                 .onFailure { error ->
                     val cached = LocalCacheManager.getCachedComplaints(userId)
                     _isOffline.value = true
+                    _errorMessage.value = null          // banner is enough
                     if (cached.isNotEmpty()) {
-                        // We have stale data — show it silently with the offline banner.
-                        // Do NOT set errorMessage here; the banner is enough feedback.
                         _complaints.value = cached
                     } else {
-                        // Truly empty + offline → let the screen show a friendly state.
-                        _errorMessage.value = NetworkUtils.friendlyMessage(error)
+                        _complaints.value = emptyList()
                     }
                 }
             _isLoading.value = false
@@ -83,6 +88,9 @@ class ComplaintViewModel : ViewModel() {
      *  3. Room detects the write and re-emits, updating the UI automatically.
      */
     fun observeComplaints() {
+        if (hasStartedObserving) return
+        hasStartedObserving = true
+
         val userId = authRepository.currentUserId ?: return
         viewModelScope.launch {
             // Leg 1 — always show what Room has (works offline)
@@ -101,6 +109,28 @@ class ComplaintViewModel : ViewModel() {
                 }
             }
         }
+    }
+
+    /**
+     * Watches live connectivity and re-pulls from Supabase the moment the
+     * device comes back online — so anything cleared (e.g. via Settings'
+     * "Clear Local Cache") or missed while offline reappears automatically,
+     * without waiting for the user to manually refresh.
+     */
+    private fun observeConnectivity() {
+        viewModelScope.launch {
+            networkMonitor.isOnline.collect { online ->
+                if (online && wasOffline) {
+                    loadComplaints()
+                }
+                wasOffline = !online
+            }
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        complaintRepository.disconnectRealtime()
     }
 
     fun setStatusFilter(status: ComplaintStatus?) {
@@ -328,6 +358,29 @@ class SubmitComplaintViewModel : ViewModel() {
                 context = context
             )
                 .onSuccess { _operationSuccess.value = true }
+                .onFailure { error ->
+                    _errorMessage.value = NetworkUtils.friendlyMessage(error)
+                }
+            _isLoading.value = false
+        }
+    }
+
+    fun markAsResolved(context: Context) {
+        val complaint = _existingComplaint.value ?: return
+
+        if (!NetworkUtils.isOnline(context)) {
+            _errorMessage.value =
+                "You're offline. Please connect to the internet to mark as resolved."
+            return
+        }
+
+        viewModelScope.launch {
+            _isLoading.value = true
+            complaintRepository.markComplaintAsResolved(complaint.id)
+                .onSuccess { updated ->
+                    _existingComplaint.value = updated
+                    _operationSuccess.value = true
+                }
                 .onFailure { error ->
                     _errorMessage.value = NetworkUtils.friendlyMessage(error)
                 }

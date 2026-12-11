@@ -45,12 +45,10 @@ fun AuthScreen(
         }
     }
 
-    // FIX: Remove verticalScroll from here. The outer Column must NOT scroll —
-    // that's what was preventing weight(1f) from working on the Surface below.
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Background)
+            .background(MaterialTheme.colorScheme.background)
     ) {
         // ── Hero section ──────────────────────────────────────────────────────
         Box(
@@ -111,22 +109,15 @@ fun AuthScreen(
             }
         }
 
-        // ── Form card ─────────────────────────────────────────────────────────
-        // FIX 1: weight(1f) makes the Surface fill ALL remaining screen space
-        //        below the hero — so the white card always reaches the bottom.
-        // FIX 2: defaultMinSize removed (weight(1f) handles sizing now).
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),              // ← KEY CHANGE: fills remaining height
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            color = Surface,
+            color = MaterialTheme.colorScheme.surface,
             tonalElevation = 0.dp
         ) {
-            // FIX 3: verticalScroll moved HERE, inside the Surface's Column.
-            //        This lets the form scroll independently when content is tall
-            //        (e.g. on small screens or when keyboard is open),
-            //        while the Surface itself still fills the full screen.
+
             Column(
                 modifier = Modifier
                     .verticalScroll(rememberScrollState())  // ← moved from outer Column
@@ -138,7 +129,10 @@ fun AuthScreen(
                     modifier = Modifier
                         .width(44.dp)
                         .height(4.dp)
-                        .background(DividerColor, RoundedCornerShape(2.dp))
+                        .background(
+                            MaterialTheme.colorScheme.outline,
+                            RoundedCornerShape(2.dp)
+                        )
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -148,7 +142,7 @@ fun AuthScreen(
                     text = if (isLoginMode) "Welcome back" else "Create account",
                     style = MaterialTheme.typography.headlineMedium.copy(
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        color = MaterialTheme.colorScheme.onSurface
                     ),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -161,7 +155,7 @@ fun AuthScreen(
                     else
                         "Register to start reporting issues",
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        color = TextSecondary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     ),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -246,13 +240,22 @@ fun AuthScreen(
                 ) {
                     Text(
                         text = buildAnnotatedString {
-                            withStyle(SpanStyle(color = TextSecondary)) {
+                            withStyle(
+                                SpanStyle(
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            ) {
                                 append(
                                     if (isLoginMode) "Don't have an account?  "
                                     else "Already have an account?  "
                                 )
                             }
-                            withStyle(SpanStyle(color = Primary, fontWeight = FontWeight.SemiBold)) {
+                            withStyle(
+                                SpanStyle(
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            ) {
                                 append(if (isLoginMode) "Register" else "Sign in")
                             }
                         },

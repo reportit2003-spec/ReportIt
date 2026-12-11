@@ -14,21 +14,29 @@ class AuthViewModel : ViewModel() {
 
     private val authRepository = AuthRepository()
 
-    private val _uiState = MutableStateFlow<AuthUiState>(AuthUiState.Idle)
+    private val _uiState = MutableStateFlow<AuthUiState>(AuthUiState.Loading)
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
 
     private val _isLoginMode = MutableStateFlow(true)
     val isLoginMode: StateFlow<Boolean> = _isLoginMode.asStateFlow()
 
+    private var isUserInitiatedAuthInFlight = false
+
     init {
-        checkSession()
+        observeSession()
     }
 
-    fun checkSession() {
-        _uiState.value = if (authRepository.isUserLoggedIn) {
-            AuthUiState.Authenticated
-        } else {
-            AuthUiState.NotAuthenticated
+    private fun observeSession() {
+        viewModelScope.launch {
+            authRepository.authStateFlow.collect { state ->
+
+                if (isUserInitiatedAuthInFlight || _uiState.value is AuthUiState.Error) return@collect
+                _uiState.value = when (state) {
+                    AuthRepository.AuthState.Authenticated -> AuthUiState.Authenticated
+                    AuthRepository.AuthState.NotAuthenticated -> AuthUiState.NotAuthenticated
+                    AuthRepository.AuthState.Loading -> AuthUiState.Loading
+                }
+            }
         }
     }
 
@@ -51,6 +59,7 @@ class AuthViewModel : ViewModel() {
         }
 
         viewModelScope.launch {
+            isUserInitiatedAuthInFlight = true
             _uiState.value = AuthUiState.Loading
             authRepository.signIn(email, password)
                 .onSuccess {
@@ -62,6 +71,7 @@ class AuthViewModel : ViewModel() {
                         parseAuthError(error)
                     )
                 }
+            isUserInitiatedAuthInFlight = false
         }
     }
 
@@ -80,6 +90,7 @@ class AuthViewModel : ViewModel() {
         }
 
         viewModelScope.launch {
+            isUserInitiatedAuthInFlight = true
             _uiState.value = AuthUiState.Loading
             authRepository.signUp(email, password)
                 .onSuccess {
@@ -91,6 +102,7 @@ class AuthViewModel : ViewModel() {
                         parseAuthError(error)
                     )
                 }
+            isUserInitiatedAuthInFlight = false
         }
     }
 
@@ -107,7 +119,10 @@ class AuthViewModel : ViewModel() {
     }
 
     private fun parseAuthError(error: Throwable): String {
-        val msg = error.message?.lowercase() ?: ""
+        val chain = generateSequence(error) { it.cause }
+        val isDnsError = chain.any { it is java.net.UnknownHostException }
+        val msg = (error.message.orEmpty() + " " + (error.cause?.message.orEmpty())).lowercase()
+
         return when {
             "invalid_credentials" in msg || "invalid login" in msg ->
                 "Invalid email or password. Please try again."
@@ -117,16 +132,17 @@ class AuthViewModel : ViewModel() {
                 "Please verify your email before signing in."
             "too many requests" in msg || "rate limit" in msg ->
                 "Too many attempts. Please wait a moment and try again."
-            "network" in msg || "timeout" in msg || "unable to resolve" in msg ->
+            isDnsError || "unable to resolve host" in msg || "no address associated with hostname" in msg ->
+                "Cannot resolve backend domain. If you just unpaused Supabase, toggle Wi-Fi or Airplane mode on your device to clear DNS cache."
+            "network" in msg || "timeout" in msg ->
                 "Network error. Please check your internet connection."
             "weak password" in msg ->
                 "Password is too weak. Please use a stronger password."
-            else -> "Something went wrong. Please try again."
+            else -> error.message?.takeIf { it.isNotBlank() } ?: "Something went wrong. Please try again."
         }
     }
 
     sealed class AuthUiState {
-        data object Idle : AuthUiState()
         data object Loading : AuthUiState()
         data object Authenticated : AuthUiState()
         data object NotAuthenticated : AuthUiState()

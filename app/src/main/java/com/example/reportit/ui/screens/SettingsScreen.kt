@@ -16,6 +16,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.reportit.data.local.LocalCacheManager
+import com.example.reportit.data.local.ThemePreferences
 import com.example.reportit.ui.components.ReportItButton
 import com.example.reportit.ui.components.ReportItTopAppBar
 import com.example.reportit.ui.theme.*
@@ -35,6 +36,8 @@ fun SettingsScreen(
     var showLogoutDialog by remember { mutableStateOf(false) }
     var showClearCacheDialog by remember { mutableStateOf(false) }
     var isLoggingOut by remember { mutableStateOf(false) }
+
+    val isDarkMode by ThemePreferences.isDarkMode.collectAsState(initial = false)
 
     Scaffold(
         topBar = {
@@ -60,7 +63,9 @@ fun SettingsScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.medium,
-                colors = CardDefaults.cardColors(containerColor = Surface)
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
             ) {
                 Column(
                     modifier = Modifier.padding(20.dp),
@@ -69,7 +74,7 @@ fun SettingsScreen(
                     Surface(
                         modifier = Modifier.size(72.dp),
                         shape = MaterialTheme.shapes.extraLarge,
-                        color = Primary
+                        color = MaterialTheme.colorScheme.primary
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
@@ -93,7 +98,7 @@ fun SettingsScreen(
                     Text(
                         text = "Version 1.0.0",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -101,7 +106,7 @@ fun SettingsScreen(
                     Text(
                         text = "Complaint Registration & Tracking App",
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -110,24 +115,66 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // ── Actions card ──────────────────────────────────────────────────
+            // ── Preferences card ──────────────────────────────────────────────
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.medium,
-                colors = CardDefaults.cardColors(containerColor = Surface)
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
             ) {
                 Column(modifier = Modifier.padding(4.dp)) {
+                    // Dark mode toggle
+                    ListItem(
+                        headlineContent = {
+                            Text("Dark Mode", fontWeight = FontWeight.Medium)
+                        },
+                        supportingContent = {
+                            Text(
+                                "Switch to a darker color theme",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
+                        leadingContent = {
+                            Icon(
+                                if (isDarkMode) Icons.Default.DarkMode
+                                else Icons.Default.LightMode,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        trailingContent = {
+                            Switch(
+                                checked = isDarkMode,
+                                onCheckedChange = { enabled ->
+                                    scope.launch {
+                                        ThemePreferences.setDarkMode(enabled)
+                                    }
+                                },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = MaterialTheme.colorScheme.primary,
+                                    checkedTrackColor = MaterialTheme.colorScheme.primaryContainer
+                                )
+                            )
+                        }
+                    )
+                    HorizontalDivider()
                     ListItem(
                         headlineContent = { Text("Clear Local Cache", fontWeight = FontWeight.Medium) },
                         supportingContent = {
                             Text(
                                 "Clear draft complaints and cached data",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = TextSecondary
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         },
                         leadingContent = {
-                            Icon(Icons.Default.DeleteSweep, contentDescription = null, tint = Primary)
+                            Icon(
+                                Icons.Default.DeleteSweep,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
                         },
                         modifier = Modifier.clickable { showClearCacheDialog = true }
                     )
@@ -138,11 +185,15 @@ fun SettingsScreen(
                             Text(
                                 "ReportIt allows you to submit and track complaints related to your college, campus facilities, hostel services, or local community issues.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = TextSecondary
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         },
                         leadingContent = {
-                            Icon(Icons.Default.Info, contentDescription = null, tint = Primary)
+                            Icon(
+                                Icons.Default.Info,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
                         }
                     )
                 }
@@ -154,7 +205,9 @@ fun SettingsScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.medium,
-                colors = CardDefaults.cardColors(containerColor = ErrorRed.copy(alpha = 0.05f))
+                colors = CardDefaults.cardColors(
+                    containerColor = ErrorRed.copy(alpha = 0.05f)
+                )
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -163,7 +216,7 @@ fun SettingsScreen(
                     Text(
                         text = "You are about to sign out of your account",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     ReportItButton(text = "Logout", onClick = { showLogoutDialog = true })
@@ -219,7 +272,13 @@ fun SettingsScreen(
     if (showClearCacheDialog) {
         AlertDialog(
             onDismissRequest = { showClearCacheDialog = false },
-            icon = { Icon(Icons.Default.DeleteSweep, contentDescription = null, tint = Primary) },
+            icon = {
+                Icon(
+                    Icons.Default.DeleteSweep,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            },
             title = { Text("Clear Local Cache", fontWeight = FontWeight.Bold) },
             text = { Text("This will remove all saved draft complaints and cached data. This action cannot be undone.") },
             confirmButton = {

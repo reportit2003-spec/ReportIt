@@ -11,6 +11,7 @@ import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.realtime.channel
 import io.github.jan.supabase.realtime.postgresChangeFlow
 import io.github.jan.supabase.realtime.PostgresAction
+import io.github.jan.supabase.postgrest.query.filter.FilterOperator
 import io.github.jan.supabase.storage.storage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
@@ -23,6 +24,7 @@ class ComplaintRepository {
 
     private val client = SupabaseClientProvider.supabase
     private val storageBucket = "complaint-images"
+    private var realtimeJob: kotlinx.coroutines.Job? = null
 
     suspend fun submitComplaint(
         userId: String,
@@ -79,6 +81,17 @@ class ComplaintRepository {
         }.decodeSingle<Complaint>()
     }
 
+    suspend fun markComplaintAsResolved(complaintId: String): Result<Complaint> = runCatching {
+        val updates = buildJsonObject {
+            put("status", ComplaintStatus.RESOLVED.name)
+        }
+
+        client.from("complaints").update(updates) {
+            select()
+            filter { eq("id", complaintId) }
+        }.decodeSingle<Complaint>()
+    }
+
     suspend fun deleteComplaint(complaintId: String): Result<Unit> = runCatching {
         client.from("complaints").delete {
             filter { eq("id", complaintId) }
@@ -103,13 +116,16 @@ class ComplaintRepository {
         val initial = getComplaints(userId).getOrDefault(emptyList())
         send(initial)
 
-        // Listen for realtime changes
-        launch {
+
+        realtimeJob?.cancel()
+        realtimeJob = launch {
             try {
-                val channel = client.channel("complaints_changes")
+
+                val channel = client.channel("complaints_changes_$userId")
 
                 val changeFlow = channel.postgresChangeFlow<PostgresAction>(schema = "public") {
                     table = "complaints"
+                    filter("user_id", FilterOperator.EQ, userId)
                 }
 
                 channel.subscribe()
@@ -124,6 +140,12 @@ class ComplaintRepository {
                 // Already sent initial data above, so just log the error
             }
         }
+    }
+
+    /** Cancels the active realtime subscription, if any. Call from onCleared(). */
+    fun disconnectRealtime() {
+        realtimeJob?.cancel()
+        realtimeJob = null
     }
 
     private suspend fun uploadImage(imageUri: Uri, context: Context): String? = runCatching {

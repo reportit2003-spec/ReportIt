@@ -82,7 +82,7 @@ fun HomeScreen(
                 Icon(Icons.Default.Add, contentDescription = "New complaint")
             }
         },
-        containerColor = Background
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Column(
             modifier = Modifier
@@ -166,7 +166,7 @@ fun HomeScreen(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         CircularProgressIndicator(
-                            color = Primary,
+                            color = MaterialTheme.colorScheme.primary,
                             strokeWidth = 3.dp,
                             modifier = Modifier.size(40.dp)
                         )
@@ -174,7 +174,7 @@ fun HomeScreen(
                         Text(
                             "Loading complaints…",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = TextSecondary
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -189,7 +189,7 @@ fun HomeScreen(
                             count = totalCount,
                             label = "All",
                             icon = Icons.Default.GridView,
-                            color = Primary,
+                            color = MaterialTheme.colorScheme.primary,
                             isSelected = selectedFilter == null,
                             onClick = { complaintViewModel.setStatusFilter(null) }
                         )
@@ -227,7 +227,7 @@ fun HomeScreen(
                 }
 
                 HorizontalDivider(
-                    color = DividerColor,
+                    color = MaterialTheme.colorScheme.outline,
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
 
@@ -243,7 +243,7 @@ fun HomeScreen(
                         ) {
                             Surface(
                                 shape = CircleShape,
-                                color = SurfaceVariant,
+                                color = MaterialTheme.colorScheme.surfaceVariant,
                                 modifier = Modifier.size(80.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
@@ -252,7 +252,7 @@ fun HomeScreen(
                                             Icons.Default.FilterAlt else Icons.Default.Inbox,
                                         contentDescription = null,
                                         modifier = Modifier.size(36.dp),
-                                        tint = TextHint
+                                        tint = MaterialTheme.colorScheme.outline
                                     )
                                 }
                             }
@@ -265,7 +265,7 @@ fun HomeScreen(
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.SemiBold
                                 ),
-                                color = TextPrimary
+                                color = MaterialTheme.colorScheme.onBackground
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
@@ -274,7 +274,7 @@ fun HomeScreen(
                                 else
                                     "Tap  +  below to submit your first complaint",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = TextSecondary,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
                             )
                         }
@@ -318,8 +318,10 @@ private fun StatFilterCard(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    val bgColor = if (isSelected) color.copy(alpha = 0.10f) else Surface
-    val borderColor = if (isSelected) color.copy(alpha = 0.50f) else DividerColor
+    val bgColor = if (isSelected) color.copy(alpha = 0.10f)
+        else MaterialTheme.colorScheme.surface
+    val borderColor = if (isSelected) color.copy(alpha = 0.50f)
+        else MaterialTheme.colorScheme.outline
     val borderWidth = if (isSelected) 1.5.dp else 1.dp
 
     Surface(
@@ -339,7 +341,7 @@ private fun StatFilterCard(
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
-                tint = if (isSelected) color else TextHint
+                tint = if (isSelected) color else MaterialTheme.colorScheme.outline
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
@@ -347,13 +349,14 @@ private fun StatFilterCard(
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontWeight = FontWeight.Bold
                 ),
-                color = if (isSelected) color else TextPrimary
+                color = if (isSelected) color else MaterialTheme.colorScheme.onBackground
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = if (isSelected) color.copy(alpha = 0.8f) else TextSecondary,
+                color = if (isSelected) color.copy(alpha = 0.8f)
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 maxLines = 1
             )
@@ -372,7 +375,7 @@ private fun ComplaintCard(
         ComplaintStatus.PENDING -> StatusPending
         ComplaintStatus.IN_PROGRESS -> StatusInProgress
         ComplaintStatus.RESOLVED -> StatusResolved
-        else -> TextSecondary
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     val statusIcon = when (complaint.complaintStatus) {
         ComplaintStatus.PENDING -> Icons.Default.Schedule
@@ -386,7 +389,7 @@ private fun ComplaintCard(
             .fillMaxWidth()
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
-        color = Surface,
+        color = MaterialTheme.colorScheme.surface,
         tonalElevation = 1.dp
     ) {
         Row(
@@ -418,7 +421,7 @@ private fun ComplaintCard(
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.SemiBold
                         ),
-                        color = TextPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
@@ -457,7 +460,7 @@ private fun ComplaintCard(
                 Text(
                     text = complaint.description,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     lineHeight = MaterialTheme.typography.bodyMedium.lineHeight
@@ -474,7 +477,7 @@ private fun ComplaintCard(
                     // Category chip
                     Surface(
                         shape = RoundedCornerShape(6.dp),
-                        color = SurfaceVariant
+                        color = MaterialTheme.colorScheme.surfaceVariant
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -484,13 +487,13 @@ private fun ComplaintCard(
                                 Icons.Default.Category,
                                 contentDescription = null,
                                 modifier = Modifier.size(11.dp),
-                                tint = TextSecondary
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = complaint.complaintCategory.displayName,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = TextSecondary
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -501,13 +504,13 @@ private fun ComplaintCard(
                             Icons.Default.Schedule,
                             contentDescription = null,
                             modifier = Modifier.size(11.dp),
-                            tint = TextHint
+                            tint = MaterialTheme.colorScheme.outline
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = DateUtils.formatDate(complaint.created_at),
                             style = MaterialTheme.typography.labelSmall,
-                            color = TextHint
+                            color = MaterialTheme.colorScheme.outline
                         )
                     }
                 }
@@ -524,14 +527,14 @@ private fun ComplaintCard(
                             AttachmentPill(
                                 icon = Icons.Default.Image,
                                 label = "Photo",
-                                color = Primary
+                                color = MaterialTheme.colorScheme.primary
                             )
                         }
                         if (hasLocation) {
                             AttachmentPill(
                                 icon = Icons.Default.LocationOn,
                                 label = "Location",
-                                color = Primary
+                                color = MaterialTheme.colorScheme.primary
                             )
                         }
                     }
@@ -618,7 +621,7 @@ private fun HomeScreenEmptyPreview() {
 @Composable
 private fun ComplaintCardPendingPreview() {
     ReportItTheme {
-        Surface(color = Background, modifier = Modifier.padding(16.dp)) {
+        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.padding(16.dp)) {
             ComplaintCard(complaint = previewComplaints[0], onClick = {})
         }
     }
@@ -628,7 +631,7 @@ private fun ComplaintCardPendingPreview() {
 @Composable
 private fun ComplaintCardInProgressPreview() {
     ReportItTheme {
-        Surface(color = Background, modifier = Modifier.padding(16.dp)) {
+        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.padding(16.dp)) {
             ComplaintCard(complaint = previewComplaints[1], onClick = {})
         }
     }
@@ -638,7 +641,7 @@ private fun ComplaintCardInProgressPreview() {
 @Composable
 private fun ComplaintCardResolvedPreview() {
     ReportItTheme {
-        Surface(color = Background, modifier = Modifier.padding(16.dp)) {
+        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.padding(16.dp)) {
             ComplaintCard(complaint = previewComplaints[2], onClick = {})
         }
     }
@@ -650,7 +653,7 @@ private fun ComplaintCardResolvedPreview() {
 @Composable
 private fun StatFilterCardSelectedPreview() {
     ReportItTheme {
-        Surface(color = Background, modifier = Modifier.padding(16.dp)) {
+        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.padding(16.dp)) {
             StatFilterCard(
                 count = 5,
                 label = "Pending",
@@ -667,12 +670,12 @@ private fun StatFilterCardSelectedPreview() {
 @Composable
 private fun StatFilterCardUnselectedPreview() {
     ReportItTheme {
-        Surface(color = Background, modifier = Modifier.padding(16.dp)) {
+        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.padding(16.dp)) {
             StatFilterCard(
                 count = 12,
                 label = "All",
                 icon = Icons.Default.GridView,
-                color = Primary,
+                color = MaterialTheme.colorScheme.primary,
                 isSelected = false,
                 onClick = {}
             )

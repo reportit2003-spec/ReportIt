@@ -15,6 +15,10 @@ import kotlinx.serialization.json.Json
 
 object SupabaseClientProvider {
 
+    /**
+     * Replace with your active Supabase Project URL and Anon Key.
+     * Ensure the host resolves and your Supabase project is active.
+     */
     private const val SUPABASE_URL = "https://ozxicyntdcbqntqdsqln.supabase.co"
     private const val SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im96eGljeW50ZGNicW50cWRzcWxuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA4OTY3NDMsImV4cCI6MjA5NjQ3Mjc0M30.Rfdke4wO0pkdMUsqEgTfn7XFPiFhtET5riEChJJ-aKM"
 

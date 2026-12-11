@@ -32,3 +32,19 @@ val StatusResolved = Color(0xFF10B981)   // Emerald
 // Functional
 val ErrorRed = Color(0xFFEF4444)
 val SuccessGreen = Color(0xFF10B981)
+
+// ── Dark Mode Palette ─────────────────────────────────────────────────────────
+
+// Dark Backgrounds & Surfaces
+val DarkBackground = Color(0xFF0F1117)
+val DarkSurface = Color(0xFF1A1D27)
+val DarkSurfaceVariant = Color(0xFF232736)
+val DarkDividerColor = Color(0xFF2E3345)
+
+// Dark Text
+val DarkTextPrimary = Color(0xFFE4E6F0)
+val DarkTextSecondary = Color(0xFF9BA2BF)
+val DarkTextHint = Color(0xFF5F6680)
+
+// Dark Primary (lighter variant for dark backgrounds)
+val DarkPrimaryContainer = Color(0xFF1E2A52)
