@@ -28,17 +28,24 @@ import com.example.reportit.ui.components.ReportItTextField
 import com.example.reportit.ui.theme.*
 import com.example.reportit.ui.viewmodel.AuthViewModel
 
+/**
+ * Simple Authentication Screen (Login & Registration).
+ * Allows users to enter email and password to log in or create a new account.
+ */
 @Composable
 fun AuthScreen(
     onNavigateToHome: () -> Unit,
     authViewModel: AuthViewModel = viewModel()
 ) {
+    // Collect UI state and authentication mode from ViewModel
     val uiState by authViewModel.uiState.collectAsState()
     val isLoginMode by authViewModel.isLoginMode.collectAsState()
 
+    // Form inputs state
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
+    // Navigate to Home screen when successfully authenticated
     LaunchedEffect(uiState) {
         if (uiState is AuthViewModel.AuthUiState.Authenticated) {
             onNavigateToHome()
@@ -50,31 +57,28 @@ fun AuthScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        // ── Hero section ──────────────────────────────────────────────────────
+        // ── Top Header Section ────────────────────────────────────────────────
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(256.dp)
+                .height(230.dp)
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(PrimaryDark, PrimaryLight),
-                        startY = 0f,
-                        endY = Float.POSITIVE_INFINITY
+                        colors = listOf(PrimaryDark, PrimaryLight)
                     )
                 ),
             contentAlignment = Alignment.Center
         ) {
             Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Frosted-glass logo mark
+                // App Logo Box
                 Box(
                     modifier = Modifier
-                        .size(76.dp)
+                        .size(68.dp)
                         .background(
-                            color = Color.White.copy(alpha = 0.15f),
-                            shape = RoundedCornerShape(22.dp)
+                            color = Color.White.copy(alpha = 0.20f),
+                            shape = RoundedCornerShape(18.dp)
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -82,13 +86,13 @@ fun AuthScreen(
                         text = "RI",
                         style = MaterialTheme.typography.headlineMedium.copy(
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 28.sp,
+                            fontSize = 26.sp,
                             color = Color.White
                         )
                     )
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
                 Text(
                     text = "ReportIt",
@@ -98,49 +102,35 @@ fun AuthScreen(
                     )
                 )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "Your voice. Your city.",
+                    text = "Community Complaint Tracker",
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        color = Color.White.copy(alpha = 0.70f)
+                        color = Color.White.copy(alpha = 0.75f)
                     )
                 )
             }
         }
 
+        // ── Auth Form Card Section ────────────────────────────────────────────
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f),              // ← KEY CHANGE: fills remaining height
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 0.dp
+                .weight(1f),
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+            color = MaterialTheme.colorScheme.surface
         ) {
-
             Column(
                 modifier = Modifier
-                    .verticalScroll(rememberScrollState())  // ← moved from outer Column
-                    .padding(horizontal = 24.dp, vertical = 28.dp),
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Pill handle
-                Box(
-                    modifier = Modifier
-                        .width(44.dp)
-                        .height(4.dp)
-                        .background(
-                            MaterialTheme.colorScheme.outline,
-                            RoundedCornerShape(2.dp)
-                        )
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Mode title
+                // Title based on mode (Login or Register)
                 Text(
-                    text = if (isLoginMode) "Welcome back" else "Create account",
-                    style = MaterialTheme.typography.headlineMedium.copy(
+                    text = if (isLoginMode) "Welcome Back" else "Create Account",
+                    style = MaterialTheme.typography.headlineSmall.copy(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     ),
@@ -151,79 +141,59 @@ fun AuthScreen(
 
                 Text(
                     text = if (isLoginMode)
-                        "Sign in to manage your complaints"
+                        "Sign in to access your complaints"
                     else
-                        "Register to start reporting issues",
+                        "Register to submit and track complaints",
                     style = MaterialTheme.typography.bodyMedium.copy(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     ),
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                // ── Error card ────────────────────────────────────────────────
+                // Error Message Banner
                 if (uiState is AuthViewModel.AuthUiState.Error) {
-                    Spacer(modifier = Modifier.height(20.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = ErrorRed.copy(alpha = 0.08f)
+                        shape = RoundedCornerShape(10.dp),
+                        color = ErrorRed.copy(alpha = 0.1f)
                     ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = ErrorRed.copy(alpha = 0.12f)
-                            ) {
-                                Text(
-                                    text = "!",
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        color = ErrorRed
-                                    )
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text(
-                                text = (uiState as AuthViewModel.AuthUiState.Error).message,
-                                color = ErrorRed,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
+                        Text(
+                            text = (uiState as AuthViewModel.AuthUiState.Error).message,
+                            color = ErrorRed,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(12.dp)
+                        )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(28.dp))
+                Spacer(modifier = Modifier.height(24.dp))
 
-                // ── Fields ────────────────────────────────────────────────────
+                // ── Email Field ───────────────────────────────────────────────
                 ReportItTextField(
                     value = email,
                     onValueChange = { email = it },
-                    label = "Email address",
+                    label = "Email Address",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
                 )
 
                 Spacer(modifier = Modifier.height(14.dp))
 
+                // ── Password Field ────────────────────────────────────────────
                 ReportItTextField(
                     value = password,
                     onValueChange = { password = it },
                     label = "Password",
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    isError = password.isNotBlank() && password.length < 6,
-                    supportingText = if (password.isNotBlank() && password.length < 6)
-                        "Password must be at least 6 characters" else null
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
                 )
 
-                Spacer(modifier = Modifier.height(28.dp))
+                Spacer(modifier = Modifier.height(24.dp))
 
-                // ── Primary CTA ───────────────────────────────────────────────
+                // ── Submit Button ─────────────────────────────────────────────
                 ReportItButton(
-                    text = if (isLoginMode) "Sign in" else "Create account",
+                    text = if (isLoginMode) "Sign In" else "Create Account",
                     onClick = {
                         if (isLoginMode) authViewModel.signIn(email, password)
                         else authViewModel.signUp(email, password)
@@ -233,7 +203,7 @@ fun AuthScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // ── Toggle link ───────────────────────────────────────────────
+                // ── Toggle Auth Mode Button ───────────────────────────────────
                 TextButton(
                     onClick = { authViewModel.toggleAuthMode() },
                     modifier = Modifier.fillMaxWidth()
@@ -241,22 +211,20 @@ fun AuthScreen(
                     Text(
                         text = buildAnnotatedString {
                             withStyle(
-                                SpanStyle(
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)
                             ) {
                                 append(
-                                    if (isLoginMode) "Don't have an account?  "
-                                    else "Already have an account?  "
+                                    if (isLoginMode) "Don't have an account? "
+                                    else "Already have an account? "
                                 )
                             }
                             withStyle(
                                 SpanStyle(
                                     color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.Bold
                                 )
                             ) {
-                                append(if (isLoginMode) "Register" else "Sign in")
+                                append(if (isLoginMode) "Register" else "Sign In")
                             }
                         },
                         style = MaterialTheme.typography.bodyMedium,
@@ -264,23 +232,15 @@ fun AuthScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(24.dp))
             }
         }
     }
 }
 
-@Preview(showBackground = true, name = "Auth Screen – Login")
+@Preview(showBackground = true, name = "Auth Screen Login")
 @Composable
 fun AuthScreenLoginPreview() {
-    ReportItTheme {
-        AuthScreen(onNavigateToHome = {})
-    }
-}
-
-@Preview(showBackground = true, name = "Auth Screen – Register")
-@Composable
-fun AuthScreenRegisterPreview() {
     ReportItTheme {
         AuthScreen(onNavigateToHome = {})
     }

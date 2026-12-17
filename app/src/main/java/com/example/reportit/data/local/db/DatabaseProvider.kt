@@ -8,17 +8,25 @@ object DatabaseProvider {
     @Volatile
     private var instance: AppDatabase? = null
 
-    fun getDatabase(context: Context): AppDatabase =
-        instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(
-                context.applicationContext,
-                AppDatabase::class.java,
-                "reportit.db"
-            )
-                // If you ever bump the schema version, add a migration here instead of
-                // fallbackToDestructiveMigration() so user data is not lost.
-                .fallbackToDestructiveMigration()
-                .build()
-                .also { instance = it }
+    fun getDatabase(context: Context): AppDatabase {
+        if (instance != null) {
+            return instance!!
         }
+
+        synchronized(this) {
+            if (instance == null) {
+                val database = Room.databaseBuilder(
+                    context.applicationContext,
+                    AppDatabase::class.java,
+                    "reportit.db"
+                )
+                    // Add a migration here if the database structure changes.
+                    .fallbackToDestructiveMigration()
+                    .build()
+
+                instance = database
+            }
+            return instance!!
+        }
+    }
 }

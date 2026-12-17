@@ -1,17 +1,11 @@
 package com.example.reportit.ui.screens
 
-import android.Manifest
-import android.net.Uri
-import android.os.Environment
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -27,12 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
-import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.isGranted
-import com.google.accompanist.permissions.rememberPermissionState
 import com.example.reportit.data.model.ComplaintCategory
 import com.example.reportit.data.model.ComplaintStatus
 import com.example.reportit.ui.components.ReportItButton
@@ -41,12 +30,12 @@ import com.example.reportit.ui.components.ReportItTextField
 import com.example.reportit.ui.components.ReportItTopAppBar
 import com.example.reportit.ui.theme.*
 import com.example.reportit.ui.viewmodel.SubmitComplaintViewModel
-import com.example.reportit.util.LocationUtils
-import com.google.android.gms.location.LocationServices
-import kotlinx.coroutines.launch
-import java.io.File
 
-@OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class)
+/**
+ * Screen for creating a new complaint or editing an existing one.
+ * Simple student-friendly design focused on core text inputs (title, description, category).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SubmitComplaintScreen(
     complaintId: String,
@@ -54,51 +43,37 @@ fun SubmitComplaintScreen(
     viewModel: SubmitComplaintViewModel = viewModel()
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+
+    // UI state values from ViewModel
     val title by viewModel.title.collectAsState()
     val description by viewModel.description.collectAsState()
     val category by viewModel.category.collectAsState()
-    val imageUri by viewModel.imageUri.collectAsState()
-    val locationText by viewModel.locationText.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
     val operationSuccess by viewModel.operationSuccess.collectAsState()
     val existingComplaint by viewModel.existingComplaint.collectAsState()
     val showDeleteConfirmation by viewModel.showDeleteConfirmation.collectAsState()
 
+    // Edit mode check: if existing complaint is loaded, we are editing
     val isEditMode = existingComplaint != null
     val isEditable = existingComplaint?.complaintStatus == ComplaintStatus.PENDING || !isEditMode
 
-    val cameraPermissionState = rememberPermissionState(Manifest.permission.CAMERA)
-    val locationPermissionState = rememberPermissionState(Manifest.permission.ACCESS_FINE_LOCATION)
-
-    var cameraImageUri by remember { mutableStateOf<Uri?>(null) }
-
-    val imagePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri: Uri? -> uri?.let { viewModel.setImageUri(it) } }
-
-    val cameraLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.TakePicture()
-    ) { success ->
-        if (success && cameraImageUri != null) viewModel.setImageUri(cameraImageUri!!)
-    }
-
-    val fusedLocationClient = remember { LocationServices.getFusedLocationProviderClient(context) }
-
+    // Load complaint details if an existing ID was passed
     LaunchedEffect(complaintId) {
         if (complaintId != "new") {
             viewModel.loadComplaintById(complaintId)
         }
     }
 
+    // Go back after successful submission or update
     LaunchedEffect(operationSuccess) {
         if (operationSuccess) {
-            Toast.makeText(context, "Complaint saved successfully", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Complaint saved successfully!", Toast.LENGTH_SHORT).show()
             onNavigateBack()
         }
     }
 
+    // Confirmation dialog when user clicks Delete
     if (showDeleteConfirmation) {
         AlertDialog(
             onDismissRequest = { viewModel.hideDeleteConfirm() },
@@ -106,14 +81,14 @@ fun SubmitComplaintScreen(
             text = {
                 Column {
                     Text("Are you sure you want to delete this complaint?")
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.errorContainer
                         )
                     ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
+                        Column(modifier = Modifier.padding(12.dp)) {
                             Text(
                                 text = "Title: ${existingComplaint?.title ?: title}",
                                 style = MaterialTheme.typography.bodyMedium,
@@ -122,11 +97,6 @@ fun SubmitComplaintScreen(
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = "Category: $category",
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "Description: ${description.take(100)}${if (description.length > 100) "..." else ""}",
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
@@ -140,10 +110,14 @@ fun SubmitComplaintScreen(
                         viewModel.hideDeleteConfirm()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = ErrorRed)
-                ) { Text("Delete") }
+                ) {
+                    Text("Delete")
+                }
             },
             dismissButton = {
-                OutlinedButton(onClick = { viewModel.hideDeleteConfirm() }) { Text("Cancel") }
+                OutlinedButton(onClick = { viewModel.hideDeleteConfirm() }) {
+                    Text("Cancel")
+                }
             }
         )
     }
@@ -165,24 +139,24 @@ fun SubmitComplaintScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(16.dp)
         ) {
-
+            // Error Message Display
             errorMessage?.let { error ->
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
-                    color = ErrorRed.copy(alpha = 0.08f)
+                    color = ErrorRed.copy(alpha = 0.1f)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Default.WifiOff,
+                            imageVector = Icons.Default.Warning,
                             contentDescription = null,
                             tint = ErrorRed,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
@@ -193,21 +167,21 @@ fun SubmitComplaintScreen(
                         )
                         IconButton(
                             onClick = { viewModel.clearError() },
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(24.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = "Dismiss",
                                 tint = ErrorRed,
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(16.dp))
             }
 
-            // If in edit mode and not yet loaded, show loading
+            // Loading state while fetching existing complaint
             if (complaintId != "new" && existingComplaint == null && !isLoading) {
                 Box(
                     modifier = Modifier
@@ -218,28 +192,46 @@ fun SubmitComplaintScreen(
                     CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 }
             } else {
+                // 1. Complaint Title Input
+                Text(
+                    text = "Complaint Details",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+
                 ReportItTextField(
                     value = title,
                     onValueChange = viewModel::updateTitle,
                     label = "Complaint Title",
                     enabled = isEditable
                 )
-                Spacer(modifier = Modifier.height(12.dp))
 
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // 2. Complaint Description Input
                 OutlinedTextField(
                     value = description,
                     onValueChange = viewModel::updateDescription,
                     label = { Text("Description") },
+                    placeholder = { Text("Describe the issue in detail...") },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(150.dp),
+                        .height(140.dp),
                     enabled = isEditable,
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline
+                    )
                 )
-                Spacer(modifier = Modifier.height(12.dp))
 
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // 3. Category Selection Dropdown
                 var categoryExpanded by remember { mutableStateOf(false) }
                 var categoryButtonSize by remember { mutableStateOf(Size.Zero) }
+
                 ExposedDropdownMenuBox(
                     expanded = categoryExpanded,
                     onExpandedChange = { if (isEditable) categoryExpanded = it }
@@ -259,7 +251,7 @@ fun SubmitComplaintScreen(
                                 categoryButtonSize = coordinates.size.toSize()
                             },
                         enabled = isEditable,
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(14.dp)
                     )
                     ExposedDropdownMenu(
                         expanded = categoryExpanded,
@@ -280,181 +272,15 @@ fun SubmitComplaintScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = "Attach Image (Optional)",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = {
-                            if (cameraPermissionState.status.isGranted) {
-                                val photoFile = File(
-                                    context.getExternalFilesDir(Environment.DIRECTORY_PICTURES),
-                                    "complaint_${System.currentTimeMillis()}.jpg"
-                                )
-                                cameraImageUri = FileProvider.getUriForFile(
-                                    context,
-                                    "${context.packageName}.fileprovider",
-                                    photoFile
-                                )
-                                cameraImageUri?.let { uri -> cameraLauncher.launch(uri) }
-                            } else {
-                                cameraPermissionState.launchPermissionRequest()
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(Icons.Default.CameraAlt, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Camera")
-                    }
-
-                    OutlinedButton(
-                        onClick = {
-                            imagePickerLauncher.launch(
-                                PickVisualMediaRequest(
-                                    ActivityResultContracts.PickVisualMedia.ImageOnly
-                                )
-                            )
-                        },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(Icons.Default.PhotoLibrary, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Gallery")
-                    }
-                }
-
-                imageUri?.let { uri ->
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(200.dp),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            AsyncImage(
-                                model = uri,
-                                contentDescription = "Complaint image",
-                                modifier = Modifier.fillMaxSize()
-                            )
-                            IconButton(
-                                onClick = { viewModel.setImageUri(null) },
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(8.dp)
-                                    .background(Color.Black.copy(alpha = 0.5f), CircleShape)
-                            ) {
-                                Icon(
-                                    Icons.Default.Close,
-                                    contentDescription = "Remove image",
-                                    tint = Color.White
-                                )
-                            }
-                        }
-                    }
-                }
-
-                if (isEditMode && existingComplaint?.image_url != null && imageUri == null) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(200.dp),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        AsyncImage(
-                            model = existingComplaint?.image_url,
-                            contentDescription = "Existing complaint image",
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = "Location (Optional)",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-
-                var isCapturingLocation by remember { mutableStateOf(false) }
-                OutlinedButton(
-                    onClick = {
-                        if (locationPermissionState.status.isGranted) {
-                            isCapturingLocation = true
-                            scope.launch {
-                                val location = LocationUtils.getCurrentLocation(
-                                    fusedLocationClient, context
-                                )
-                                if (location != null) {
-                                    val address = LocationUtils.getAddressFromLocation(
-                                        context, location.first, location.second
-                                    )
-                                    viewModel.setLocation(
-                                        location.first, location.second, address
-                                    )
-                                } else {
-                                    viewModel.setLocation(null, null, null)
-                                }
-                                isCapturingLocation = false
-                            }
-                        } else {
-                            locationPermissionState.launchPermissionRequest()
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !isCapturingLocation
-                ) {
-                    Icon(Icons.Default.MyLocation, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    if (isCapturingLocation) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Capturing location...")
-                    } else {
-                        Text(
-                            text = if (locationText != null) "Location captured"
-                            else "Capture Location"
-                        )
-                    }
-                }
-
-                locationText?.let { loc ->
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
-                    ) {
-                        Text(
-                            text = loc,
-                            modifier = Modifier.padding(12.dp),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-
                 Spacer(modifier = Modifier.height(24.dp))
 
+                // 4. Mark as Resolved Action (for existing active complaints)
                 if (isEditMode && existingComplaint?.complaintStatus != ComplaintStatus.RESOLVED) {
                     Button(
                         onClick = { viewModel.markAsResolved(context) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp),
+                            .height(48.dp),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = StatusResolved),
                         enabled = !isLoading
@@ -467,15 +293,14 @@ fun SubmitComplaintScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "Mark as Resolved",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.SemiBold
-                            ),
+                            style = MaterialTheme.typography.labelLarge,
                             color = Color.White
                         )
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                 }
 
+                // If resolved, show resolved banner
                 if (isEditMode && existingComplaint?.complaintStatus == ComplaintStatus.RESOLVED) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
@@ -483,18 +308,18 @@ fun SubmitComplaintScreen(
                         color = StatusResolved.copy(alpha = 0.12f)
                     ) {
                         Row(
-                            modifier = Modifier.padding(16.dp),
+                            modifier = Modifier.padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = null,
                                 tint = StatusResolved,
-                                modifier = Modifier.size(24.dp)
+                                modifier = Modifier.size(22.dp)
                             )
-                            Spacer(modifier = Modifier.width(12.dp))
+                            Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = "This complaint has been marked as Resolved.",
+                                text = "This complaint is marked as Resolved.",
                                 style = MaterialTheme.typography.bodyMedium.copy(
                                     fontWeight = FontWeight.SemiBold
                                 ),
@@ -505,6 +330,7 @@ fun SubmitComplaintScreen(
                     Spacer(modifier = Modifier.height(16.dp))
                 }
 
+                // 5. Primary Submit / Update Button
                 ReportItButton(
                     text = if (isEditMode) "Update Complaint" else "Submit Complaint",
                     onClick = {
@@ -515,8 +341,9 @@ fun SubmitComplaintScreen(
                     enabled = isEditable
                 )
 
+                // 6. Delete Button (For pending editable complaints)
                 if (isEditMode && existingComplaint?.complaintStatus == ComplaintStatus.PENDING) {
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     ReportItOutlinedButton(
                         text = "Delete Complaint",
                         onClick = { viewModel.showDeleteConfirm() }
@@ -525,10 +352,10 @@ fun SubmitComplaintScreen(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                // Preview section
+                // 7. Simple Live Card Preview
                 if (title.isNotBlank() || description.isNotBlank()) {
                     Text(
-                        text = "Preview",
+                        text = "Complaint Preview",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -536,11 +363,9 @@ fun SubmitComplaintScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(
-                                alpha = 0.3f
-                            )
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                         ),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(14.dp)
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             if (title.isNotBlank()) {
@@ -552,49 +377,17 @@ fun SubmitComplaintScreen(
                             }
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = ComplaintCategory.fromString(category).displayName,
+                                text = "Category: ${ComplaintCategory.fromString(category).displayName}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
                             if (description.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(8.dp))
                                 Text(
                                     text = description,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                            }
-                            if (imageUri != null) {
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        Icons.Default.Image,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(14.dp),
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        "Image attached",
-                                        style = MaterialTheme.typography.labelSmall
-                                    )
-                                }
-                            }
-                            if (locationText != null) {
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        Icons.Default.LocationOn,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(14.dp),
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        locationText!!,
-                                        style = MaterialTheme.typography.labelSmall
-                                    )
-                                }
                             }
                         }
                     }
@@ -608,11 +401,7 @@ fun SubmitComplaintScreen(
 @Preview(showBackground = true, name = "Submit Complaint Screen")
 @Composable
 fun SubmitComplaintScreenPreview() {
-    ReportItTheme { SubmitComplaintScreen(complaintId = "new", onNavigateBack = {}) }
-}
-
-@Preview(showBackground = true, name = "Edit Complaint Screen")
-@Composable
-fun EditComplaintScreenPreview() {
-    ReportItTheme { SubmitComplaintScreen(complaintId = "existing-1", onNavigateBack = {}) }
+    ReportItTheme {
+        SubmitComplaintScreen(complaintId = "new", onNavigateBack = {})
+    }
 }

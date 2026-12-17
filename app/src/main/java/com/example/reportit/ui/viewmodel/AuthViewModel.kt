@@ -119,9 +119,17 @@ class AuthViewModel : ViewModel() {
     }
 
     private fun parseAuthError(error: Throwable): String {
-        val chain = generateSequence(error) { it.cause }
-        val isDnsError = chain.any { it is java.net.UnknownHostException }
-        val msg = (error.message.orEmpty() + " " + (error.cause?.message.orEmpty())).lowercase()
+        var currentError: Throwable? = error
+        var isDnsError = false
+
+        while (currentError != null) {
+            if (currentError is java.net.UnknownHostException) {
+                isDnsError = true
+            }
+            currentError = currentError.cause
+        }
+
+        val msg = (error.message.orEmpty() + " " + error.cause?.message.orEmpty()).lowercase()
 
         return when {
             "invalid_credentials" in msg || "invalid login" in msg ->
@@ -138,7 +146,13 @@ class AuthViewModel : ViewModel() {
                 "Network error. Please check your internet connection."
             "weak password" in msg ->
                 "Password is too weak. Please use a stronger password."
-            else -> error.message?.takeIf { it.isNotBlank() } ?: "Something went wrong. Please try again."
+            else -> {
+                if (!error.message.isNullOrBlank()) {
+                    error.message!!
+                } else {
+                    "Something went wrong. Please try again."
+                }
+            }
         }
     }
 

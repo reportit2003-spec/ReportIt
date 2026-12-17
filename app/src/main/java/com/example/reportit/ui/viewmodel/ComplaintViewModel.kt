@@ -305,7 +305,8 @@ class SubmitComplaintViewModel : ViewModel() {
             return
         }
 
-        val userId = authRepository.currentUserId ?: run {
+        val userId = authRepository.currentUserId
+        if (userId == null) {
             _errorMessage.value = "Not authenticated"
             return
         }

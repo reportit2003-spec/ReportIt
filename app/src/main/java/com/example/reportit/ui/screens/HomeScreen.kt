@@ -1,6 +1,5 @@
 package com.example.reportit.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,6 +31,11 @@ import com.example.reportit.ui.theme.*
 import com.example.reportit.ui.viewmodel.ComplaintViewModel
 import com.example.reportit.util.DateUtils
 
+/**
+ * Main Complaint Listing Page.
+ * Displays list of user complaints with filtering options (All, Pending, In Progress, Resolved).
+ * Allows users to tap on a complaint to edit or tap '+' to create a new complaint.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -39,12 +43,14 @@ fun HomeScreen(
     onNavigateToSettings: () -> Unit,
     complaintViewModel: ComplaintViewModel = viewModel()
 ) {
+    // Observe state from ViewModel
     val complaints by complaintViewModel.complaints.collectAsState()
     val isLoading by complaintViewModel.isLoading.collectAsState()
     val selectedFilter by complaintViewModel.selectedStatusFilter.collectAsState()
     val errorMessage by complaintViewModel.errorMessage.collectAsState()
     val isOffline by complaintViewModel.isOffline.collectAsState()
 
+    // Filter complaints based on selected status filter
     val filteredComplaints = remember(complaints, selectedFilter) {
         if (selectedFilter == null) complaints
         else complaints.filter { it.complaintStatus == selectedFilter }
@@ -56,6 +62,7 @@ fun HomeScreen(
     val inProgressCount = complaints.count { it.complaintStatus == ComplaintStatus.IN_PROGRESS }
     val resolvedCount = complaints.count { it.complaintStatus == ComplaintStatus.RESOLVED }
 
+    // Initial load
     LaunchedEffect(Unit) {
         complaintViewModel.loadComplaints()
         complaintViewModel.observeComplaints()
@@ -79,7 +86,7 @@ fun HomeScreen(
                 contentColor = Color.White,
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Icon(Icons.Default.Add, contentDescription = "New complaint")
+                Icon(Icons.Default.Add, contentDescription = "New Complaint")
             }
         },
         containerColor = MaterialTheme.colorScheme.background
@@ -89,7 +96,7 @@ fun HomeScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            // ── Offline info banner (shown when cached data is stale) ─────────
+            // Offline banner
             if (isOffline && errorMessage == null) {
                 Surface(
                     modifier = Modifier
@@ -110,7 +117,7 @@ fun HomeScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "You're offline — showing cached complaints",
+                            text = "Offline Mode - Showing cached complaints",
                             style = MaterialTheme.typography.bodySmall,
                             color = StatusPending
                         )
@@ -118,21 +125,21 @@ fun HomeScreen(
                 }
             }
 
-            // ── Error banner (only for failures when there's nothing to show) ─
+            // Error banner
             errorMessage?.let { error ->
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 6.dp),
                     shape = RoundedCornerShape(10.dp),
-                    color = ErrorRed.copy(alpha = 0.08f)
+                    color = ErrorRed.copy(alpha = 0.1f)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Default.WifiOff,
+                            imageVector = Icons.Default.Warning,
                             contentDescription = null,
                             tint = ErrorRed,
                             modifier = Modifier.size(16.dp)
@@ -146,20 +153,15 @@ fun HomeScreen(
                         )
                         TextButton(
                             onClick = { complaintViewModel.clearError() },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                            contentPadding = PaddingValues(horizontal = 8.dp)
                         ) {
-                            Text(
-                                "Dismiss",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = ErrorRed
-                            )
+                            Text("Dismiss", style = MaterialTheme.typography.labelSmall, color = ErrorRed)
                         }
                     }
                 }
             }
 
             if (isLoading) {
-                // ── Loading ───────────────────────────────────────────────────
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
@@ -167,19 +169,18 @@ fun HomeScreen(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         CircularProgressIndicator(
                             color = MaterialTheme.colorScheme.primary,
-                            strokeWidth = 3.dp,
-                            modifier = Modifier.size(40.dp)
+                            modifier = Modifier.size(36.dp)
                         )
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            "Loading complaints…",
+                            "Loading complaints...",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
             } else {
-                // ── Stat-filter cards ─────────────────────────────────────────
+                // ── Stat Filter Row ──────────────────────────────────────────
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -231,7 +232,7 @@ fun HomeScreen(
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
 
-                // ── Empty state ───────────────────────────────────────────────
+                // ── Empty State ──────────────────────────────────────────────
                 if (filteredComplaints.isEmpty()) {
                     Box(
                         modifier = Modifier.fillMaxSize(),
@@ -244,35 +245,29 @@ fun HomeScreen(
                             Surface(
                                 shape = CircleShape,
                                 color = MaterialTheme.colorScheme.surfaceVariant,
-                                modifier = Modifier.size(80.dp)
+                                modifier = Modifier.size(72.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        imageVector = if (selectedFilter != null)
-                                            Icons.Default.FilterAlt else Icons.Default.Inbox,
+                                        imageVector = Icons.Default.Inbox,
                                         contentDescription = null,
-                                        modifier = Modifier.size(36.dp),
+                                        modifier = Modifier.size(32.dp),
                                         tint = MaterialTheme.colorScheme.outline
                                     )
                                 }
                             }
-                            Spacer(modifier = Modifier.height(20.dp))
+                            Spacer(modifier = Modifier.height(16.dp))
                             Text(
                                 text = if (selectedFilter != null)
                                     "No ${selectedFilter!!.displayName.lowercase()} complaints"
                                 else
-                                    "No complaints yet",
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.SemiBold
-                                ),
-                                color = MaterialTheme.colorScheme.onBackground
+                                    "No complaints submitted yet",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = if (selectedFilter != null)
-                                    "Try a different filter or submit a new complaint"
-                                else
-                                    "Tap  +  below to submit your first complaint",
+                                text = "Tap the + button to submit a complaint",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
@@ -280,14 +275,14 @@ fun HomeScreen(
                         }
                     }
                 } else {
-                    // ── Complaint list ────────────────────────────────────────
+                    // ── Complaint List ───────────────────────────────────────
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
                             start = 16.dp,
                             end = 16.dp,
                             top = 16.dp,
-                            bottom = 88.dp   // FAB clearance
+                            bottom = 88.dp
                         ),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -307,8 +302,7 @@ fun HomeScreen(
     }
 }
 
-// ── Stat filter card ─────────────────────────────────────────────────────────
-
+// Stat Filter Chip Component
 @Composable
 private fun StatFilterCard(
     count: Int,
@@ -318,23 +312,19 @@ private fun StatFilterCard(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    val bgColor = if (isSelected) color.copy(alpha = 0.10f)
-        else MaterialTheme.colorScheme.surface
-    val borderColor = if (isSelected) color.copy(alpha = 0.50f)
-        else MaterialTheme.colorScheme.outline
-    val borderWidth = if (isSelected) 1.5.dp else 1.dp
+    val bgColor = if (isSelected) color.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface
+    val borderColor = if (isSelected) color else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
 
     Surface(
         modifier = Modifier
-            .width(96.dp)
+            .width(92.dp)
             .clickable(onClick = onClick)
-            .border(borderWidth, borderColor, RoundedCornerShape(14.dp)),
-        shape = RoundedCornerShape(14.dp),
-        color = bgColor,
-        tonalElevation = if (isSelected) 0.dp else 1.dp
+            .border(if (isSelected) 1.5.dp else 1.dp, borderColor, RoundedCornerShape(12.dp)),
+        shape = RoundedCornerShape(12.dp),
+        color = bgColor
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(
@@ -343,29 +333,23 @@ private fun StatFilterCard(
                 modifier = Modifier.size(18.dp),
                 tint = if (isSelected) color else MaterialTheme.colorScheme.outline
             )
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = count.toString(),
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.Bold
-                ),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 color = if (isSelected) color else MaterialTheme.colorScheme.onBackground
             )
-            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = if (isSelected) color.copy(alpha = 0.8f)
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
+                color = if (isSelected) color else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1
             )
         }
     }
 }
 
-// ── Complaint card ────────────────────────────────────────────────────────────
-
+// Single Complaint Card Component
 @Composable
 private fun ComplaintCard(
     complaint: Complaint,
@@ -377,40 +361,31 @@ private fun ComplaintCard(
         ComplaintStatus.RESOLVED -> StatusResolved
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
-    val statusIcon = when (complaint.complaintStatus) {
-        ComplaintStatus.PENDING -> Icons.Default.Schedule
-        ComplaintStatus.IN_PROGRESS -> Icons.Default.Refresh
-        ComplaintStatus.RESOLVED -> Icons.Default.CheckCircle
-        else -> Icons.Default.Circle
-    }
 
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 1.dp
     ) {
-        Row(
-            modifier = Modifier.height(IntrinsicSize.Min)
-        ) {
-            // Status left-edge stripe
+        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
+            // Left Status Color Bar
             Box(
                 modifier = Modifier
-                    .width(4.dp)
+                    .width(5.dp)
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp))
+                    .clip(RoundedCornerShape(topStart = 14.dp, bottomStart = 14.dp))
                     .background(statusColor)
             )
 
-            // Card content
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 14.dp)
+                    .padding(14.dp)
             ) {
-                // ── Title row ─────────────────────────────────────────────────
+                // Title and Status Badge Row
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -418,267 +393,73 @@ private fun ComplaintCard(
                 ) {
                     Text(
                         text = complaint.title,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.SemiBold
-                        ),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
+                        modifier = Modifier.weight(1f)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    // Status badge
+
                     Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = statusColor.copy(alpha = 0.10f)
+                        shape = RoundedCornerShape(16.dp),
+                        color = statusColor.copy(alpha = 0.12f)
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = statusIcon,
-                                contentDescription = null,
-                                modifier = Modifier.size(11.dp),
-                                tint = statusColor
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = complaint.complaintStatus.displayName,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.SemiBold
-                                ),
-                                color = statusColor
-                            )
-                        }
+                        Text(
+                            text = complaint.complaintStatus.displayName,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = statusColor,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
                     }
                 }
 
                 Spacer(modifier = Modifier.height(6.dp))
 
-                // ── Description ───────────────────────────────────────────────
+                // Complaint Description
                 Text(
                     text = complaint.description,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    lineHeight = MaterialTheme.typography.bodyMedium.lineHeight
+                    overflow = TextOverflow.Ellipsis
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
-                // ── Meta row ──────────────────────────────────────────────────
+                // Meta Info Row (Category and Date)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Category chip
                     Surface(
                         shape = RoundedCornerShape(6.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                Icons.Default.Category,
-                                contentDescription = null,
-                                modifier = Modifier.size(11.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = complaint.complaintCategory.displayName,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    // Date
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Default.Schedule,
-                            contentDescription = null,
-                            modifier = Modifier.size(11.dp),
-                            tint = MaterialTheme.colorScheme.outline
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = DateUtils.formatDate(complaint.created_at),
+                            text = complaint.complaintCategory.displayName,
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.outline
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
                     }
-                }
 
-                // ── Attachments row ───────────────────────────────────────────
-                val hasImage = complaint.image_url != null
-                val hasLocation =
-                    complaint.location_latitude != null && complaint.location_longitude != null
-
-                if (hasImage || hasLocation) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        if (hasImage) {
-                            AttachmentPill(
-                                icon = Icons.Default.Image,
-                                label = "Photo",
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        if (hasLocation) {
-                            AttachmentPill(
-                                icon = Icons.Default.LocationOn,
-                                label = "Location",
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
+                    Text(
+                        text = DateUtils.formatDate(complaint.created_at),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
                 }
             }
         }
     }
 }
 
+@Preview(showBackground = true, name = "Home Screen Preview")
 @Composable
-private fun AttachmentPill(
-    icon: ImageVector,
-    label: String,
-    color: Color
-) {
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = color.copy(alpha = 0.08f)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(11.dp),
-                tint = color
-            )
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.Medium
-                ),
-                color = color
-            )
-        }
-    }
-}
-
-// ── Preview data (only used by @Preview functions) ────────────────────────────
-// These values are compile-time constants; they have zero effect at runtime.
-
-private val previewComplaints = listOf(
-    Complaint(
-        id = "p1", user_id = "u1",
-        title = "Broken water pipe near Block A",
-        description = "The main water pipe burst near Block A entrance, flooding the walkway and making it impassable.",
-        category = "INFRASTRUCTURE", status = "PENDING",
-        created_at = "2025-01-15T10:30:00.000Z"
-    ),
-    Complaint(
-        id = "p2", user_id = "u1",
-        title = "Hostel room not cleaned for over a week",
-        description = "Cleaning staff has completely skipped my room. Bins are overflowing.",
-        category = "CLEANLINESS", status = "IN_PROGRESS",
-        created_at = "2025-01-12T08:00:00.000Z"
-    ),
-    Complaint(
-        id = "p3", user_id = "u1",
-        title = "Broken light in parking lot",
-        description = "Street lamp next to Bay 12 has been out for several days creating a safety hazard at night.",
-        category = "SECURITY", status = "RESOLVED",
-        created_at = "2025-01-05T15:00:00.000Z",
-        image_url = "https://example.com/img.jpg"
-    )
-)
-
-// ── Screen-level previews ─────────────────────────────────────────────────────
-
-@Preview(showBackground = true, name = "Home – Empty State", showSystemUi = true)
-@Composable
-private fun HomeScreenEmptyPreview() {
-    // ViewModel starts with an empty list + isLoading=false → shows empty state
+fun HomeScreenPreview() {
     ReportItTheme {
         HomeScreen(onNavigateToSubmit = {}, onNavigateToSettings = {})
-    }
-}
-
-// ── ComplaintCard previews ────────────────────────────────────────────────────
-
-@Preview(showBackground = true, name = "Complaint Card – Pending")
-@Composable
-private fun ComplaintCardPendingPreview() {
-    ReportItTheme {
-        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.padding(16.dp)) {
-            ComplaintCard(complaint = previewComplaints[0], onClick = {})
-        }
-    }
-}
-
-@Preview(showBackground = true, name = "Complaint Card – In Progress")
-@Composable
-private fun ComplaintCardInProgressPreview() {
-    ReportItTheme {
-        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.padding(16.dp)) {
-            ComplaintCard(complaint = previewComplaints[1], onClick = {})
-        }
-    }
-}
-
-@Preview(showBackground = true, name = "Complaint Card – Resolved + Photo")
-@Composable
-private fun ComplaintCardResolvedPreview() {
-    ReportItTheme {
-        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.padding(16.dp)) {
-            ComplaintCard(complaint = previewComplaints[2], onClick = {})
-        }
-    }
-}
-
-// ── StatFilterCard previews ───────────────────────────────────────────────────
-
-@Preview(showBackground = true, name = "Stat Filter Card – Selected")
-@Composable
-private fun StatFilterCardSelectedPreview() {
-    ReportItTheme {
-        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.padding(16.dp)) {
-            StatFilterCard(
-                count = 5,
-                label = "Pending",
-                icon = Icons.Default.Schedule,
-                color = StatusPending,
-                isSelected = true,
-                onClick = {}
-            )
-        }
-    }
-}
-
-@Preview(showBackground = true, name = "Stat Filter Card – Unselected")
-@Composable
-private fun StatFilterCardUnselectedPreview() {
-    ReportItTheme {
-        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.padding(16.dp)) {
-            StatFilterCard(
-                count = 12,
-                label = "All",
-                icon = Icons.Default.GridView,
-                color = MaterialTheme.colorScheme.primary,
-                isSelected = false,
-                onClick = {}
-            )
-        }
     }
 }
