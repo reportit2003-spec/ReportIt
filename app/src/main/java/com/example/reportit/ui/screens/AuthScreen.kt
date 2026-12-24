@@ -28,24 +28,21 @@ import com.example.reportit.ui.components.ReportItTextField
 import com.example.reportit.ui.theme.*
 import com.example.reportit.ui.viewmodel.AuthViewModel
 
-/**
- * Simple Authentication Screen (Login & Registration).
- * Allows users to enter email and password to log in or create a new account.
- */
+// Login and Registration Screen
 @Composable
 fun AuthScreen(
     onNavigateToHome: () -> Unit,
     authViewModel: AuthViewModel = viewModel()
 ) {
-    // Collect UI state and authentication mode from ViewModel
+    // Get state from ViewModel
     val uiState by authViewModel.uiState.collectAsState()
     val isLoginMode by authViewModel.isLoginMode.collectAsState()
 
-    // Form inputs state
+    // Input fields state variables
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
-    // Navigate to Home screen when successfully authenticated
+    // Go to home screen when login/signup succeeds
     LaunchedEffect(uiState) {
         if (uiState is AuthViewModel.AuthUiState.Authenticated) {
             onNavigateToHome()
@@ -57,7 +54,7 @@ fun AuthScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        // ── Top Header Section ────────────────────────────────────────────────
+        // Top header box with gradient background
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -113,7 +110,7 @@ fun AuthScreen(
             }
         }
 
-        // ── Auth Form Card Section ────────────────────────────────────────────
+        // Form container surface
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -127,7 +124,7 @@ fun AuthScreen(
                     .padding(horizontal = 24.dp, vertical = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Title based on mode (Login or Register)
+                // Title text
                 Text(
                     text = if (isLoginMode) "Welcome Back" else "Create Account",
                     style = MaterialTheme.typography.headlineSmall.copy(
@@ -150,7 +147,7 @@ fun AuthScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                // Error Message Banner
+                // Error message banner if any error occurs
                 if (uiState is AuthViewModel.AuthUiState.Error) {
                     Spacer(modifier = Modifier.height(16.dp))
                     Surface(
@@ -169,7 +166,7 @@ fun AuthScreen(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                // ── Email Field ───────────────────────────────────────────────
+                // Email input field
                 ReportItTextField(
                     value = email,
                     onValueChange = { email = it },
@@ -179,7 +176,7 @@ fun AuthScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // ── Password Field ────────────────────────────────────────────
+                // Password input field
                 ReportItTextField(
                     value = password,
                     onValueChange = { password = it },
@@ -191,19 +188,22 @@ fun AuthScreen(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                // ── Submit Button ─────────────────────────────────────────────
+                // Submit button (Login or Register)
                 ReportItButton(
                     text = if (isLoginMode) "Sign In" else "Create Account",
                     onClick = {
-                        if (isLoginMode) authViewModel.signIn(email, password)
-                        else authViewModel.signUp(email, password)
+                        if (isLoginMode) {
+                            authViewModel.signIn(email, password)
+                        } else {
+                            authViewModel.signUp(email, password)
+                        }
                     },
                     isLoading = uiState is AuthViewModel.AuthUiState.Loading
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // ── Toggle Auth Mode Button ───────────────────────────────────
+                // Switch between login and signup mode button
                 TextButton(
                     onClick = { authViewModel.toggleAuthMode() },
                     modifier = Modifier.fillMaxWidth()

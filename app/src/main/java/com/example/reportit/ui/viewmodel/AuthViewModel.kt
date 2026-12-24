@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+// ViewModel for handling user login and registration
 class AuthViewModel : ViewModel() {
 
     private val authRepository = AuthRepository()
@@ -26,24 +27,31 @@ class AuthViewModel : ViewModel() {
         observeSession()
     }
 
+    // Check if user is already logged in
     private fun observeSession() {
         viewModelScope.launch {
             authRepository.authStateFlow.collect { state ->
-
-                if (isUserInitiatedAuthInFlight || _uiState.value is AuthUiState.Error) return@collect
-                _uiState.value = when (state) {
-                    AuthRepository.AuthState.Authenticated -> AuthUiState.Authenticated
-                    AuthRepository.AuthState.NotAuthenticated -> AuthUiState.NotAuthenticated
-                    AuthRepository.AuthState.Loading -> AuthUiState.Loading
+                if (isUserInitiatedAuthInFlight || _uiState.value is AuthUiState.Error) {
+                    return@collect
+                }
+                
+                if (state is AuthRepository.AuthState.Authenticated) {
+                    _uiState.value = AuthUiState.Authenticated
+                } else if (state is AuthRepository.AuthState.NotAuthenticated) {
+                    _uiState.value = AuthUiState.NotAuthenticated
+                } else {
+                    _uiState.value = AuthUiState.Loading
                 }
             }
         }
     }
 
+    // Switch between login and signup mode
     fun toggleAuthMode() {
         _isLoginMode.value = !_isLoginMode.value
     }
 
+    // Sign in user with email and password
     fun signIn(email: String, password: String) {
         if (email.isBlank() || password.isBlank()) {
             _uiState.value = AuthUiState.Error("Email and password are required")
@@ -61,20 +69,22 @@ class AuthViewModel : ViewModel() {
         viewModelScope.launch {
             isUserInitiatedAuthInFlight = true
             _uiState.value = AuthUiState.Loading
-            authRepository.signIn(email, password)
-                .onSuccess {
-                    _uiState.value = AuthUiState.Authenticated
-                }
-                .onFailure { error ->
-                    Log.e("AuthViewModel", "Sign in error", error)
-                    _uiState.value = AuthUiState.Error(
-                        parseAuthError(error)
-                    )
-                }
+            
+            val result = authRepository.signIn(email, password)
+            if (result.isSuccess) {
+                _uiState.value = AuthUiState.Authenticated
+            } else {
+                val error = result.exceptionOrNull()
+                Log.e("AuthViewModel", "Sign in error", error)
+                val errorMessage = if (error != null) parseAuthError(error) else "Login failed"
+                _uiState.value = AuthUiState.Error(errorMessage)
+            }
+            
             isUserInitiatedAuthInFlight = false
         }
     }
 
+    // Register a new user account
     fun signUp(email: String, password: String) {
         if (email.isBlank() || password.isBlank()) {
             _uiState.value = AuthUiState.Error("Email and password are required")
@@ -92,67 +102,53 @@ class AuthViewModel : ViewModel() {
         viewModelScope.launch {
             isUserInitiatedAuthInFlight = true
             _uiState.value = AuthUiState.Loading
-            authRepository.signUp(email, password)
-                .onSuccess {
-                    _uiState.value = AuthUiState.Authenticated
-                }
-                .onFailure { error ->
-                    Log.e("AuthViewModel", "Sign up error", error)
-                    _uiState.value = AuthUiState.Error(
-                        parseAuthError(error)
-                    )
-                }
+            
+            val result = authRepository.signUp(email, password)
+            if (result.isSuccess) {
+                _uiState.value = AuthUiState.Authenticated
+            } else {
+                val error = result.exceptionOrNull()
+                Log.e("AuthViewModel", "Sign up error", error)
+                val errorMessage = if (error != null) parseAuthError(error) else "Sign up failed"
+                _uiState.value = AuthUiState.Error(errorMessage)
+            }
+            
             isUserInitiatedAuthInFlight = false
         }
     }
 
+    // Sign out user and clear cache
     suspend fun signOut() {
         authRepository.signOut()
         LocalCacheManager.clearAllCache()
         _uiState.value = AuthUiState.NotAuthenticated
     }
 
+    // Clear error message state
     fun clearError() {
         if (_uiState.value is AuthUiState.Error) {
             _uiState.value = AuthUiState.NotAuthenticated
         }
     }
 
+    // Helper to get simple error message for user
     private fun parseAuthError(error: Throwable): String {
-        var currentError: Throwable? = error
-        var isDnsError = false
-
-        while (currentError != null) {
-            if (currentError is java.net.UnknownHostException) {
-                isDnsError = true
-            }
-            currentError = currentError.cause
+        val msg = error.message.orEmpty().lowercase()
+        
+        if (msg.contains("invalid") || msg.contains("credentials")) {
+            return "Invalid email or password. Please try again."
         }
-
-        val msg = (error.message.orEmpty() + " " + error.cause?.message.orEmpty()).lowercase()
-
-        return when {
-            "invalid_credentials" in msg || "invalid login" in msg ->
-                "Invalid email or password. Please try again."
-            "user already registered" in msg || "already been registered" in msg ->
-                "An account with this email already exists. Try signing in."
-            "email not confirmed" in msg ->
-                "Please verify your email before signing in."
-            "too many requests" in msg || "rate limit" in msg ->
-                "Too many attempts. Please wait a moment and try again."
-            isDnsError || "unable to resolve host" in msg || "no address associated with hostname" in msg ->
-                "Cannot resolve backend domain. If you just unpaused Supabase, toggle Wi-Fi or Airplane mode on your device to clear DNS cache."
-            "network" in msg || "timeout" in msg ->
-                "Network error. Please check your internet connection."
-            "weak password" in msg ->
-                "Password is too weak. Please use a stronger password."
-            else -> {
-                if (!error.message.isNullOrBlank()) {
-                    error.message!!
-                } else {
-                    "Something went wrong. Please try again."
-                }
-            }
+        if (msg.contains("already") || msg.contains("registered")) {
+            return "An account with this email already exists."
+        }
+        if (msg.contains("network") || msg.contains("timeout") || msg.contains("unable to resolve")) {
+            return "Network error. Please check your internet connection."
+        }
+        
+        return if (!error.message.isNullOrBlank()) {
+            error.message!!
+        } else {
+            "Something went wrong. Please try again."
         }
     }
 

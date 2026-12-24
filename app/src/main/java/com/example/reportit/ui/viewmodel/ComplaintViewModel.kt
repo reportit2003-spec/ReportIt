@@ -18,6 +18,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+// ViewModel to manage complaints list and submitting complaints
 class ComplaintViewModel : ViewModel() {
 
     private val complaintRepository = ComplaintRepository()
@@ -41,10 +42,6 @@ class ComplaintViewModel : ViewModel() {
     private val _operationSuccess = MutableStateFlow(false)
     val operationSuccess: StateFlow<Boolean> = _operationSuccess.asStateFlow()
 
-    /**
-     * True when the last network sync failed (device is offline).
-     * The UI shows a subtle offline banner instead of a red error in this case.
-     */
     private val _isOffline = MutableStateFlow(false)
     val isOffline: StateFlow<Boolean> = _isOffline.asStateFlow()
 
@@ -56,54 +53,48 @@ class ComplaintViewModel : ViewModel() {
         observeConnectivity()
     }
 
+    // Function to load all complaints for current user
     fun loadComplaints() {
         val userId = authRepository.currentUserId ?: return
         viewModelScope.launch {
             _isLoading.value = true
-            complaintRepository.getComplaints(userId)
-                .onSuccess { complaints ->
-                    LocalCacheManager.cacheComplaints(userId, complaints)
-                    _complaints.value = complaints
-                    _isOffline.value = false
-                    _errorMessage.value = null
+            val result = complaintRepository.getComplaints(userId)
+            
+            if (result.isSuccess) {
+                val list = result.getOrDefault(emptyList())
+                LocalCacheManager.cacheComplaints(userId, list)
+                _complaints.value = list
+                _isOffline.value = false
+                _errorMessage.value = null
+            } else {
+                val cached = LocalCacheManager.getCachedComplaints(userId)
+                _isOffline.value = true
+                _errorMessage.value = null
+                if (cached.isNotEmpty()) {
+                    _complaints.value = cached
+                } else {
+                    _complaints.value = emptyList()
                 }
-                .onFailure { error ->
-                    val cached = LocalCacheManager.getCachedComplaints(userId)
-                    _isOffline.value = true
-                    _errorMessage.value = null          // banner is enough
-                    if (cached.isNotEmpty()) {
-                        _complaints.value = cached
-                    } else {
-                        _complaints.value = emptyList()
-                    }
-                }
+            }
             _isLoading.value = false
         }
     }
 
-    /**
-     * Offline-first observation:
-     *  1. Room emits the cached list immediately (instant offline display).
-     *  2. A parallel coroutine syncs with the network and writes updates into Room.
-     *  3. Room detects the write and re-emits, updating the UI automatically.
-     */
+    // Observe local cache and realtime database updates
     fun observeComplaints() {
         if (hasStartedObserving) return
         hasStartedObserving = true
 
         val userId = authRepository.currentUserId ?: return
         viewModelScope.launch {
-            // Leg 1 — always show what Room has (works offline)
             launch {
                 LocalCacheManager.observeCachedComplaints(userId).collect { cached ->
                     _complaints.value = cached
                 }
             }
 
-            // Leg 2 — sync from network whenever a Realtime event fires
             launch {
                 complaintRepository.observeComplaints(userId).collect { updated ->
-                    // Persist to Room; Leg 1 collector picks up the change automatically
                     LocalCacheManager.cacheComplaints(userId, updated)
                     _isOffline.value = false
                 }
@@ -111,12 +102,7 @@ class ComplaintViewModel : ViewModel() {
         }
     }
 
-    /**
-     * Watches live connectivity and re-pulls from Supabase the moment the
-     * device comes back online — so anything cleared (e.g. via Settings'
-     * "Clear Local Cache") or missed while offline reappears automatically,
-     * without waiting for the user to manually refresh.
-     */
+    // Check internet connection changes
     private fun observeConnectivity() {
         viewModelScope.launch {
             networkMonitor.isOnline.collect { online ->
@@ -133,16 +119,24 @@ class ComplaintViewModel : ViewModel() {
         complaintRepository.disconnectRealtime()
     }
 
+    // Filter complaints by status
     fun setStatusFilter(status: ComplaintStatus?) {
         _selectedStatusFilter.value = status
     }
 
+    // Get filtered complaints list
     fun getFilteredComplaints(): List<Complaint> {
         val filter = _selectedStatusFilter.value
-        return if (filter == null) {
-            _complaints.value
+        if (filter == null) {
+            return _complaints.value
         } else {
-            _complaints.value.filter { it.complaintStatus == filter }
+            val list = mutableListOf<Complaint>()
+            for (c in _complaints.value) {
+                if (c.complaintStatus == filter) {
+                    list.add(c)
+                }
+            }
+            return list
         }
     }
 
@@ -155,6 +149,7 @@ class ComplaintViewModel : ViewModel() {
     }
 }
 
+// ViewModel for creating and updating a single complaint
 class SubmitComplaintViewModel : ViewModel() {
 
     private val complaintRepository = ComplaintRepository()
@@ -200,12 +195,19 @@ class SubmitComplaintViewModel : ViewModel() {
         viewModelScope.launch { loadDraft() }
     }
 
+    // Load complaint details for editing
     fun loadComplaintById(complaintId: String) {
         viewModelScope.launch {
             _isLoading.value = true
-            complaintRepository.getComplaintById(complaintId)
-                .onSuccess { complaint -> loadComplaintForEdit(complaint) }
-                .onFailure { _errorMessage.value = "Failed to load complaint. Please try again." }
+            val result = complaintRepository.getComplaintById(complaintId)
+            if (result.isSuccess) {
+                val complaint = result.getOrNull()
+                if (complaint != null) {
+                    loadComplaintForEdit(complaint)
+                }
+            } else {
+                _errorMessage.value = "Failed to load complaint. Please try again."
+            }
             _isLoading.value = false
         }
     }
@@ -277,31 +279,29 @@ class SubmitComplaintViewModel : ViewModel() {
         )
     }
 
+    // Validate form inputs
     fun validateInputs(): Boolean {
-        return when {
-            _title.value.isBlank() -> {
-                _errorMessage.value = "Title is required"
-                false
-            }
-            _description.value.isBlank() -> {
-                _errorMessage.value = "Description is required"
-                false
-            }
-            _category.value.isBlank() -> {
-                _errorMessage.value = "Please select a category"
-                false
-            }
-            else -> true
+        if (_title.value.isBlank()) {
+            _errorMessage.value = "Title is required"
+            return false
         }
+        if (_description.value.isBlank()) {
+            _errorMessage.value = "Description is required"
+            return false
+        }
+        if (_category.value.isBlank()) {
+            _errorMessage.value = "Please select a category"
+            return false
+        }
+        return true
     }
 
+    // Submit new complaint to server
     fun submitComplaint(context: Context) {
         if (!validateInputs()) return
 
-        // ── Offline guard ─────────────────────────────────────────────────────
         if (!NetworkUtils.isOnline(context)) {
-            _errorMessage.value =
-                "You're offline. Your draft has been saved — connect to the internet and try again."
+            _errorMessage.value = "You're offline. Your draft has been saved."
             return
         }
 
@@ -314,7 +314,8 @@ class SubmitComplaintViewModel : ViewModel() {
         viewModelScope.launch {
             saveDraft()
             _isLoading.value = true
-            complaintRepository.submitComplaint(
+            
+            val result = complaintRepository.submitComplaint(
                 userId = userId,
                 title = _title.value.trim(),
                 description = _description.value.trim(),
@@ -324,31 +325,32 @@ class SubmitComplaintViewModel : ViewModel() {
                 longitude = _longitude.value,
                 context = context
             )
-                .onSuccess {
-                    LocalCacheManager.clearDraft()
-                    _operationSuccess.value = true
-                }
-                .onFailure { error ->
-                    _errorMessage.value = NetworkUtils.friendlyMessage(error)
-                }
+            
+            if (result.isSuccess) {
+                LocalCacheManager.clearDraft()
+                _operationSuccess.value = true
+            } else {
+                val error = result.exceptionOrNull()
+                _errorMessage.value = if (error != null) NetworkUtils.friendlyMessage(error) else "Failed to submit"
+            }
             _isLoading.value = false
         }
     }
 
+    // Update existing complaint
     fun updateComplaint(context: Context) {
         val complaint = _existingComplaint.value ?: return
         if (!validateInputs()) return
 
-        // ── Offline guard ─────────────────────────────────────────────────────
         if (!NetworkUtils.isOnline(context)) {
-            _errorMessage.value =
-                "You're offline. Please connect to the internet to update your complaint."
+            _errorMessage.value = "You're offline. Please connect to internet."
             return
         }
 
         viewModelScope.launch {
             _isLoading.value = true
-            complaintRepository.updateComplaint(
+            
+            val result = complaintRepository.updateComplaint(
                 complaintId = complaint.id,
                 title = _title.value.trim(),
                 description = _description.value.trim(),
@@ -358,54 +360,58 @@ class SubmitComplaintViewModel : ViewModel() {
                 longitude = _longitude.value,
                 context = context
             )
-                .onSuccess { _operationSuccess.value = true }
-                .onFailure { error ->
-                    _errorMessage.value = NetworkUtils.friendlyMessage(error)
-                }
+            
+            if (result.isSuccess) {
+                _operationSuccess.value = true
+            } else {
+                val error = result.exceptionOrNull()
+                _errorMessage.value = if (error != null) NetworkUtils.friendlyMessage(error) else "Failed to update"
+            }
             _isLoading.value = false
         }
     }
 
+    // Mark complaint as resolved
     fun markAsResolved(context: Context) {
         val complaint = _existingComplaint.value ?: return
 
         if (!NetworkUtils.isOnline(context)) {
-            _errorMessage.value =
-                "You're offline. Please connect to the internet to mark as resolved."
+            _errorMessage.value = "You're offline. Please connect to internet."
             return
         }
 
         viewModelScope.launch {
             _isLoading.value = true
-            complaintRepository.markComplaintAsResolved(complaint.id)
-                .onSuccess { updated ->
-                    _existingComplaint.value = updated
-                    _operationSuccess.value = true
-                }
-                .onFailure { error ->
-                    _errorMessage.value = NetworkUtils.friendlyMessage(error)
-                }
+            val result = complaintRepository.markComplaintAsResolved(complaint.id)
+            if (result.isSuccess) {
+                _existingComplaint.value = result.getOrNull()
+                _operationSuccess.value = true
+            } else {
+                val error = result.exceptionOrNull()
+                _errorMessage.value = if (error != null) NetworkUtils.friendlyMessage(error) else "Failed to update"
+            }
             _isLoading.value = false
         }
     }
 
+    // Delete complaint
     fun deleteComplaint(context: Context) {
         val complaint = _existingComplaint.value ?: return
 
-        // ── Offline guard ─────────────────────────────────────────────────────
         if (!NetworkUtils.isOnline(context)) {
-            _errorMessage.value =
-                "You're offline. Please connect to the internet to delete this complaint."
+            _errorMessage.value = "You're offline. Please connect to internet."
             return
         }
 
         viewModelScope.launch {
             _isLoading.value = true
-            complaintRepository.deleteComplaint(complaint.id)
-                .onSuccess { _operationSuccess.value = true }
-                .onFailure { error ->
-                    _errorMessage.value = NetworkUtils.friendlyMessage(error)
-                }
+            val result = complaintRepository.deleteComplaint(complaint.id)
+            if (result.isSuccess) {
+                _operationSuccess.value = true
+            } else {
+                val error = result.exceptionOrNull()
+                _errorMessage.value = if (error != null) NetworkUtils.friendlyMessage(error) else "Failed to delete"
+            }
             _isLoading.value = false
         }
     }
